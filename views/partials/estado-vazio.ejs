@@ -1,0 +1,5 @@
+<%# Estado vazio estático (sem animação). Uso: include('../partials/estado-vazio', { mensagem, icone? }) %>
+<div class="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted-foreground">
+  <%- include('icone', { nome: typeof icone !== 'undefined' ? icone : 'inbox', classe: 'h-8 w-8' }) %>
+  <p class="text-sm"><%= mensagem %></p>
+</div>

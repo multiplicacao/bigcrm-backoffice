@@ -1,0 +1,94 @@
+/* Tokens visuais do BackOffice (fonte única). Valores HSL sem hsl(), no padrão shadcn: o
+   tailwind.config.js usa hsl(var(--x)), o que permite opacidade (bg-primary/10).
+   Paleta da família BigCRM: navy #0F2A47 · teal #0E7C86 · mint #5EEAD4.
+   Arquivo escrito à mão e carregado antes de /css/style.css (que é gerado pelo build). */
+
+:root {
+  --background: 216 26% 96%;
+  --foreground: 215 19% 13%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 19% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 19% 13%;
+
+  --primary: 185 81% 29%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 23% 97%;
+  --secondary-foreground: 211 65% 17%;
+  --muted: 220 23% 96%;
+  --muted-foreground: 214 11% 40%;
+  --accent: 185 50% 94%;
+  --accent-foreground: 185 81% 22%;
+
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 160 84% 30%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 92% 42%;
+  --warning-foreground: 0 0% 100%;
+  --info: 217 91% 52%;
+  --info-foreground: 0 0% 100%;
+
+  --border: 218 17% 91%;
+  --input: 218 17% 88%;
+  --ring: 185 81% 29%;
+
+  --mint: 170 77% 64%;
+  --navy: 211 65% 17%;
+  --navy-deep: 211 58% 13%;
+
+  --sidebar-background: 211 65% 17%;
+  --sidebar-foreground: 0 0% 100%;
+  --sidebar-muted: 211 25% 72%;
+  --sidebar-accent: 211 50% 23%;
+  --sidebar-border: 211 50% 22%;
+
+  --radius: 0.625rem;
+  --shadow-card: 0 4px 24px rgba(15, 42, 71, 0.06);
+  --shadow-modal: 0 24px 64px -12px rgba(15, 42, 71, 0.35);
+  --shadow-hero: 0 24px 60px -28px rgba(15, 42, 71, 0.55); /* faixa hero do topo das páginas */
+  --shadow-glow: 0 10px 30px -10px hsl(185 81% 29% / 0.7); /* botão principal do login */
+}
+
+.dark {
+  --background: 211 67% 8%;
+  --foreground: 210 40% 92%;
+  --card: 211 60% 13%;
+  --card-foreground: 210 40% 92%;
+  --popover: 211 60% 13%;
+  --popover-foreground: 210 40% 92%;
+
+  --primary: 185 70% 40%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 212 59% 16%;
+  --secondary-foreground: 210 40% 92%;
+  --muted: 212 59% 16%;
+  --muted-foreground: 212 20% 64%;
+  --accent: 185 50% 18%;
+  --accent-foreground: 170 77% 72%;
+
+  --destructive: 0 72% 56%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 160 70% 42%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 92% 55%;
+  --warning-foreground: 211 67% 8%;
+  --info: 217 91% 64%;
+  --info-foreground: 211 67% 8%;
+
+  --border: 212 50% 21%;
+  --input: 212 50% 24%;
+  --ring: 185 70% 40%;
+
+  --navy: 211 66% 12%;
+  --navy-deep: 211 67% 9%;
+
+  --sidebar-background: 211 66% 12%;
+  --sidebar-foreground: 0 0% 100%;
+  --sidebar-muted: 211 20% 66%;
+  --sidebar-accent: 211 50% 18%;
+  --sidebar-border: 211 50% 16%;
+
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.28);
+  --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.6);
+}

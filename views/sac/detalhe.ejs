@@ -1,0 +1,110 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: 'Chamado #' + chamado.id, subtitulo: chamado.assunto, voltar: '/sac', breadcrumb: [{ rotulo: 'SAC', href: '/sac' }, { rotulo: '#' + chamado.id }] }) %>
+
+<div x-data="chamadoTela()" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Descrição</h2></div>
+      <div class="card-body"><p class="whitespace-pre-wrap text-sm"><%= chamado.descricao || '—' %></p></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Interações</h2></div>
+      <div class="card-body space-y-4">
+        <template x-if="!interacoes.length">
+          <p class="py-4 text-center text-sm text-muted-foreground">Nenhuma interação ainda.</p>
+        </template>
+        <template x-for="i in interacoes" :key="i.id">
+          <div class="flex gap-3" :class="i.administrador && 'flex-row-reverse'">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full" :class="i.administrador ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
+              <span x-show="i.administrador"><%- include('../partials/icone', { nome: 'headphones' }) %></span>
+              <span x-show="!i.administrador"><%- include('../partials/icone', { nome: 'user' }) %></span>
+            </span>
+            <div class="max-w-[80%]" :class="i.administrador && 'text-right'">
+              <div class="inline-block rounded-lg p-3 text-left" :class="i.administrador ? 'bg-primary text-primary-foreground' : 'bg-muted'">
+                <p class="whitespace-pre-wrap text-sm" x-text="i.descricao"></p>
+              </div>
+              <p class="mt-1 text-xs text-muted-foreground">
+                <span x-text="i.administrador ? (i.administrador_nome || 'Suporte') : usuarioNome"></span> ·
+                <span x-text="fmt.dataHora(i.data_cadastro)"></span>
+              </p>
+            </div>
+          </div>
+        </template>
+
+        <form x-show="situacao.id !== <%= fechado %>" @submit.prevent="responder()" class="space-y-2 border-t pt-4">
+          <label for="resposta" class="sr-only">Resposta</label>
+          <textarea id="resposta" x-model="resposta" class="input min-h-[100px]" :class="erroResposta && 'input-erro'" placeholder="Digite sua resposta..."></textarea>
+          <p class="campo-erro" x-show="erroResposta" x-text="erroResposta"></p>
+          <div class="flex justify-end">
+            <button type="submit" class="btn btn-primary" :disabled="enviando || !resposta.trim()">
+              <%- include('../partials/icone', { nome: 'send' }) %>
+              <span x-text="enviando ? 'Enviando...' : 'Enviar'"></span>
+            </button>
+          </div>
+        </form>
+        <p x-show="situacao.id === <%= fechado %>" class="border-t pt-4 text-center text-sm text-muted-foreground">Chamado fechado. Reabra mudando a situação para responder.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="space-y-4">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Informações</h2></div>
+      <dl class="card-body space-y-4 text-sm">
+        <div><dt class="text-muted-foreground">Abertura</dt><dd class="font-medium"><%= dataHora(chamado.data_cadastro) %></dd></div>
+        <div><dt class="text-muted-foreground">Conta</dt><dd class="font-medium"><% if (chamado.conta) { %><a href="/contas/<%= chamado.conta %>" class="hover:text-primary"><%= chamado.conta_nome || ('#' + chamado.conta) %></a><% } else { %>—<% } %></dd></div>
+        <div><dt class="text-muted-foreground">Usuário</dt><dd class="font-medium"><%= chamado.usuario_nome || '—' %></dd><% if (chamado.usuario_email) { %><dd class="text-xs text-muted-foreground"><%= chamado.usuario_email %></dd><% } %></div>
+        <% if (chamado.nota) { %><div><dt class="text-muted-foreground">Avaliação do cliente</dt><dd class="font-medium"><%= chamado.nota %>/5</dd></div><% } %>
+      </dl>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Situação</h2></div>
+      <div class="card-body space-y-4">
+        <span class="badge" :class="situacao.badge" x-text="situacao.nome"></span>
+        <select x-model.number="novaSituacao" class="input" aria-label="Nova situação">
+          <% situacoes.forEach(function (s) { %><option value="<%= s.id %>"><%= s.nome %></option><% }); %>
+        </select>
+        <button type="button" class="btn btn-primary w-full" :disabled="enviando || novaSituacao === situacao.id" @click="mudarSituacao()">Atualizar situação</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function chamadoTela() {
+    const situacao = <%- jsonSeguro(chamado.sit) %>;
+    return {
+      interacoes: <%- jsonSeguro(interacoes) %>,
+      usuarioNome: <%- jsonSeguro(chamado.usuario_nome || 'Cliente') %>,
+      situacao,
+      novaSituacao: situacao.id,
+      resposta: '',
+      erroResposta: '',
+      enviando: false,
+      async responder() {
+        this.enviando = true;
+        this.erroResposta = '';
+        const r = await api('/sac/<%= chamado.id %>/responder', { method: 'POST', body: { descricao: this.resposta } });
+        this.enviando = false;
+        if (!r.ok) {
+          this.erroResposta = (r.dados.erros && r.dados.erros.descricao) || r.dados.erro || 'Não foi possível enviar.';
+          return;
+        }
+        this.interacoes.push(r.dados.interacao);
+        this.resposta = '';
+        Alpine.store('toast').ok('Resposta enviada.');
+      },
+      async mudarSituacao() {
+        this.enviando = true;
+        const r = await api('/sac/<%= chamado.id %>/situacao', { method: 'POST', body: { situacao: this.novaSituacao } });
+        this.enviando = false;
+        if (!r.ok) return Alpine.store('toast').erro(r.dados.erro || 'Não foi possível atualizar.');
+        this.situacao = r.dados.situacao;
+        Alpine.store('toast').ok('Situação atualizada.');
+      },
+    };
+  }
+</script>
+<%- include('../partials/footer') %>

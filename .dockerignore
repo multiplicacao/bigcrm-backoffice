@@ -1,0 +1,16 @@
+# Nada disto entra na imagem (nem no servidor web).
+node_modules
+npm-debug.log*
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.vscode
+Dockerfile
+.dockerignore
+# Documentação: versionada no git, mas não vai para o servidor.
+docs
+CLAUDE.md
+# Gerado no build da imagem.
+public/css/style.css

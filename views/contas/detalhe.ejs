@@ -1,0 +1,134 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: conta.nome || ('Conta #' + conta.id), voltar: '/contas', breadcrumb: [{ rotulo: 'Contas', href: '/contas' }, { rotulo: '#' + conta.id }] }) %>
+
+
+<% if (salvo) { %>
+  <div class="mb-6 rounded-md border border-success/30 bg-success/10 px-4 py-3 text-sm text-success" role="status">Alterações salvas.</div>
+<% } %>
+<% if (erro) { %>
+  <div class="mb-6 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert"><%= erro %></div>
+<% } %>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Informações da conta</h2></div>
+    <div class="card-body space-y-6">
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-muted-foreground">ID</dt><dd class="font-medium"><%= conta.id %></dd></div>
+        <div><dt class="text-muted-foreground">Cadastro</dt><dd class="font-medium"><%= dataHora(conta.data_cadastro) %></dd></div>
+        <div><dt class="text-muted-foreground">Valor/hora</dt><dd class="font-medium"><%= conta.valor_hora ? moeda(conta.valor_hora) : 'Não definido' %></dd></div>
+        <div><dt class="text-muted-foreground">Expiração do plano</dt><dd class="font-medium"><%= conta.plano_expirar ? data(conta.plano_expirar) : 'Sem expiração' %></dd></div>
+        <div class="col-span-2"><dt class="text-muted-foreground">Chave única</dt><dd class="font-mono text-xs"><%= conta.chave_unica || '—' %></dd></div>
+      </dl>
+
+      <form method="post" action="/contas/<%= conta.id %>" class="space-y-4 border-t pt-6">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="space-y-2">
+            <label for="plano" class="label">Plano</label>
+            <select id="plano" name="plano" class="input">
+              <% planos.forEach(function (p) { %>
+                <option value="<%= p.id %>" <%= conta.plano === p.id ? 'selected' : '' %>><%= p.nome %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="space-y-2">
+            <label for="status" class="label">Status</label>
+            <select id="status" name="status" class="input">
+              <option value="ativo" <%= conta.status === 'ativo' ? 'selected' : '' %>>Ativo</option>
+              <option value="inativo" <%= conta.status !== 'ativo' ? 'selected' : '' %>>Inativo</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar alterações</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="space-y-4">
+    <% [
+      { rotulo: 'Usuários', valor: usuarios.length, icone: 'users', cor: 'bg-primary/10 text-primary' },
+      { rotulo: 'Projetos', valor: totais.projetos, icone: 'folder', cor: 'bg-info/10 text-info' },
+      { rotulo: 'Clientes', valor: totais.clientes, icone: 'building', cor: 'bg-warning/10 text-warning' }
+    ].forEach(function (c) { %>
+      <div class="card flex items-center gap-4 p-5">
+        <span class="flex h-10 w-10 items-center justify-center rounded-md <%= c.cor %>"><%- include('../partials/icone', { nome: c.icone, classe: 'h-5 w-5' }) %></span>
+        <div>
+          <p class="text-2xl font-bold"><%= Number(c.valor || 0).toLocaleString('pt-BR') %></p>
+          <p class="text-sm text-muted-foreground"><%= c.rotulo %></p>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+</div>
+
+<div class="card mt-6">
+  <div class="card-header">
+    <h2 class="card-title">Usuários</h2>
+    <a href="/usuarios?conta=<%= conta.id %>&status=todos" class="btn btn-outline btn-sm">Gerenciar usuários</a>
+  </div>
+  <% if (!usuarios.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhum usuário nesta conta.', icone: 'users' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Nome</th><th>Email</th><th>Perfil</th><th>Status</th></tr></thead>
+        <tbody>
+          <% usuarios.forEach(function (u) { %>
+            <tr>
+              <td class="font-medium"><%= u.nome %></td>
+              <td class="text-muted-foreground"><%= u.email %></td>
+              <td><%= perfil(u.perfil).nome %></td>
+              <td><% var su = statusUsuario(u.status); %><span class="badge <%= su.badge %>"><%= su.nome %></span></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Projetos</h2>
+      <a href="/projetos?conta=<%= conta.id %>" class="text-xs text-primary hover:underline"><%= totais.projetos > projetos.length ? 'Ver todos os ' + totais.projetos : 'Abrir lista' %></a>
+    </div>
+    <% if (!projetos.length) { %>
+      <%- include('../partials/estado-vazio', { mensagem: 'Nenhum projeto.', icone: 'folder' }) %>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead><tr><th>Nome</th><th>Status</th></tr></thead>
+          <tbody>
+            <% projetos.forEach(function (p) { var sp = statusProjeto(p.status); %>
+              <tr class="linha-link" onclick="location.href='/projetos/<%= p.id %>'"><td class="font-medium"><a href="/projetos/<%= p.id %>"><%= p.nome %></a></td><td><span class="badge <%= sp.badge %>"><%= sp.nome %></span></td></tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Clientes</h2>
+      <a href="/clientes?conta=<%= conta.id %>" class="text-xs text-primary hover:underline"><%= totais.clientes > clientes.length ? 'Ver todos os ' + totais.clientes : 'Abrir lista' %></a>
+    </div>
+    <% if (!clientes.length) { %>
+      <%- include('../partials/estado-vazio', { mensagem: 'Nenhum cliente.', icone: 'building' }) %>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead><tr><th>Nome</th><th>Status</th></tr></thead>
+          <tbody>
+            <% clientes.forEach(function (c) { %>
+              <% var sc = statusCliente(c.status); %>
+              <tr class="linha-link" onclick="location.href='/clientes/<%= c.id %>'"><td class="font-medium"><a href="/clientes/<%= c.id %>"><%= c.nome %></a></td><td><span class="badge <%= sc.badge %>"><%= sc.nome %></span></td></tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

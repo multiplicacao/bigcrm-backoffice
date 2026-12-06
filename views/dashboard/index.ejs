@@ -1,0 +1,53 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: 'Dashboard', subtitulo: 'Visão geral do Big CRM' }) %>
+
+<%
+  var cartoes = [
+    { rotulo: 'Contas', valor: totais.contas, icone: 'building', cor: 'bg-primary/10 text-primary', href: '/contas' },
+    { rotulo: 'Usuários', valor: totais.usuarios, icone: 'users', cor: 'bg-info/10 text-info' },
+    { rotulo: 'Projetos', valor: totais.projetos, icone: 'folder', cor: 'bg-accent text-accent-foreground' },
+    { rotulo: 'Tarefas', valor: totais.tarefas, icone: 'list', cor: 'bg-warning/10 text-warning' },
+    { rotulo: 'Chamados abertos', valor: totais.chamadosAbertos, icone: 'headphones', cor: 'bg-destructive/10 text-destructive', href: '/sac?situacao=0' }
+  ];
+%>
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+  <% cartoes.forEach(function (c) { %>
+    <%- c.href ? '<a href="' + c.href + '"' : '<div' %> class="card flex items-center gap-4 p-5 <%= c.href ? 'transition-colors hover:bg-muted/50' : '' %>">
+      <span class="flex h-10 w-10 items-center justify-center rounded-md <%= c.cor %>">
+        <%- include('../partials/icone', { nome: c.icone, classe: 'h-5 w-5' }) %>
+      </span>
+      <div>
+        <p class="text-2xl font-bold"><%= Number(c.valor || 0).toLocaleString('pt-BR') %></p>
+        <p class="text-sm text-muted-foreground"><%= c.rotulo %></p>
+      </div>
+    <%- c.href ? '</a>' : '</div>' %>
+  <% }); %>
+</div>
+
+<div class="card mt-6">
+  <div class="card-header">
+    <h2 class="card-title">Contas recentes</h2>
+    <a href="/contas" class="btn btn-ghost btn-sm">Ver todas</a>
+  </div>
+  <% if (!recentes.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma conta cadastrada.' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>ID</th><th>Nome</th><th>Cadastro</th><th>Plano</th><th>Status</th></tr></thead>
+        <tbody>
+          <% recentes.forEach(function (c) { %>
+            <tr class="linha-link" onclick="location.href='/contas/<%= c.id %>'">
+              <td class="text-muted-foreground"><%= c.id %></td>
+              <td class="font-medium"><a href="/contas/<%= c.id %>"><%= c.nome || '—' %></a></td>
+              <td class="text-muted-foreground"><%= data(c.data_cadastro) %></td>
+              <td><%= c.plano_nome || '—' %></td>
+              <td><span class="badge <%= c.status === 'ativo' ? 'badge-success' : 'badge-danger' %>"><%= c.status === 'ativo' ? 'Ativo' : 'Inativo' %></span></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

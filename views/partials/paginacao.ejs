@@ -1,0 +1,25 @@
+<%#
+  Paginação das listagens com filtros na query string.
+  Uso: include('../partials/paginacao', { paginacao: { pag, total, paginas }, base: '/contas', filtros })
+%>
+<%
+  function linkPagina(n) {
+    var partes = [];
+    Object.keys(filtros || {}).forEach(function (k) {
+      var v = filtros[k];
+      if (v !== null && v !== undefined && v !== '') partes.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+    });
+    partes.push('pag=' + n);
+    return base + '?' + partes.join('&');
+  }
+%>
+<div class="flex items-center justify-between gap-4 border-t px-6 py-4 text-sm text-muted-foreground">
+  <span><%= paginacao.total %> registro<%= paginacao.total === 1 ? '' : 's' %></span>
+  <% if (paginacao.paginas > 1) { %>
+    <div class="flex items-center gap-2">
+      <% if (paginacao.pag > 1) { %><a class="btn btn-outline btn-sm" href="<%= linkPagina(paginacao.pag - 1) %>">Anterior</a><% } %>
+      <span>Página <%= paginacao.pag %> de <%= paginacao.paginas %></span>
+      <% if (paginacao.pag < paginacao.paginas) { %><a class="btn btn-outline btn-sm" href="<%= linkPagina(paginacao.pag + 1) %>">Próxima</a><% } %>
+    </div>
+  <% } %>
+</div>

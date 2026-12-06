@@ -1,0 +1,61 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: 'Acessos', subtitulo: 'Histórico de logins no BackOffice, com o IP de cada entrada.' }) %>
+
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+  <% [
+    { rotulo: 'Logins hoje', valor: resumo.hoje, icone: 'log-out', cor: 'bg-primary/10 text-primary' },
+    { rotulo: 'Logins nos últimos 7 dias', valor: resumo.semana, icone: 'history', cor: 'bg-info/10 text-info' },
+    { rotulo: 'IPs diferentes em 30 dias', valor: resumo.ips30, icone: 'globe', cor: 'bg-warning/10 text-warning' }
+  ].forEach(function (c) { %>
+    <div class="card flex items-center gap-4 p-5">
+      <span class="flex h-10 w-10 items-center justify-center rounded-md <%= c.cor %>"><%- include('../partials/icone', { nome: c.icone, classe: 'h-5 w-5' }) %></span>
+      <div><p class="text-2xl font-bold"><%= c.valor.toLocaleString('pt-BR') %></p><p class="text-sm text-muted-foreground"><%= c.rotulo %></p></div>
+    </div>
+  <% }); %>
+</div>
+
+<div class="card">
+  <form method="get" action="/acessos" class="flex flex-wrap items-end gap-3 p-6 pb-4">
+    <div class="space-y-1">
+      <label class="label text-xs text-muted-foreground" for="f-admin">Administrador</label>
+      <select id="f-admin" name="administrador" class="input w-auto min-w-[200px]">
+        <option value="">Todos</option>
+        <% administradores.forEach(function (a) { %><option value="<%= a.id %>" <%= filtros.administrador === a.id ? 'selected' : '' %>><%= a.nome %></option><% }); %>
+      </select>
+    </div>
+    <div class="space-y-1">
+      <label class="label text-xs text-muted-foreground" for="f-de">De</label>
+      <input id="f-de" type="date" name="de" value="<%= filtros.de %>" class="input w-auto">
+    </div>
+    <div class="space-y-1">
+      <label class="label text-xs text-muted-foreground" for="f-ate">Até</label>
+      <input id="f-ate" type="date" name="ate" value="<%= filtros.ate %>" class="input w-auto">
+    </div>
+    <button type="submit" class="btn btn-outline">Filtrar</button>
+    <% if (filtros.administrador || filtros.de || filtros.ate) { %><a href="/acessos" class="btn btn-ghost">Limpar</a><% } %>
+  </form>
+
+  <% if (!acessos.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhum acesso no período.', icone: 'history' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Data e hora</th><th>Administrador</th><th>IP</th></tr></thead>
+        <tbody>
+          <% acessos.forEach(function (x) { %>
+            <tr>
+              <td><%= dataHora(x.data_cadastro) %></td>
+              <td>
+                <p class="font-medium"><%= x.administrador_nome || ('Administrador #' + x.administrador + ' (removido)') %></p>
+                <p class="text-xs text-muted-foreground"><%= x.administrador_email || '' %></p>
+              </td>
+              <td class="font-mono text-xs"><%= x.ip || '—' %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+  <%- include('../partials/paginacao', { paginacao: paginacao, base: '/acessos', filtros: filtros }) %>
+</div>
+<%- include('../partials/footer') %>

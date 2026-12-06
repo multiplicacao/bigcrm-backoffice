@@ -1,0 +1,96 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', {
+  titulo: cliente.nome || ('Cliente #' + cliente.id),
+  subtitulo: 'Cliente da conta ' + (cliente.conta_nome || '#' + cliente.conta) + ' · só consulta',
+  voltar: '/clientes',
+  breadcrumb: [{ rotulo: 'Clientes das contas', href: '/clientes' }, { rotulo: '#' + cliente.id }],
+  acoes: '<a class="btn btn-outline" href="/contas/' + cliente.conta + '">' + include('../partials/icone', { nome: 'building-2' }) + ' Abrir conta</a>'
+}) %>
+
+<%
+  function campo(rotulo, valor, extra) { return { rotulo: rotulo, valor: valor, extra: extra }; }
+  var blocos = [
+    { titulo: 'Empresa', icone: 'building-2', campos: [
+      campo('Razão social', cliente.empresa_razaosocial), campo('CNPJ', cliente.empresa_cnpj),
+      campo('Inscrição estadual', cliente.empresa_ie), campo('Classificação', cliente.empresa_classificacao)
+    ] },
+    { titulo: 'Endereço', icone: 'map-pin', campos: [
+      campo('Logradouro', [cliente.endereco_logradouro, cliente.endereco_numero].filter(Boolean).join(', ')),
+      campo('Bairro', cliente.endereco_bairro), campo('Cidade / UF', [cliente.endereco_cidade, cliente.endereco_estado].filter(Boolean).join(' / ')),
+      campo('CEP', cliente.endereco_cep)
+    ] },
+    { titulo: 'Contato', icone: 'phone', campos: [
+      campo('Nome', cliente.contato_nome), campo('Telefone', cliente.contato_telefone), campo('Email', cliente.contato_email),
+      campo('Instagram', cliente.contato_instagram), campo('Website', cliente.contato_website)
+    ] }
+  ];
+%>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-4">
+  <div class="card p-5">
+    <p class="text-sm text-muted-foreground">Status</p>
+    <p class="mt-1"><span class="badge <%= cliente.st.badge %>"><%= cliente.st.nome %></span></p>
+    <p class="mt-4 text-sm text-muted-foreground">Cadastro</p>
+    <p class="font-medium"><%= dataHora(cliente.data_cadastro) %></p>
+    <p class="mt-4 text-sm text-muted-foreground">Conta</p>
+    <p class="font-medium"><a class="hover:underline" href="/contas/<%= cliente.conta %>"><%= cliente.conta_nome || ('#' + cliente.conta) %></a></p>
+  </div>
+  <% blocos.forEach(function (b) { %>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title flex items-center gap-2"><%- include('../partials/icone', { nome: b.icone, classe: 'h-4 w-4 text-primary' }) %><%= b.titulo %></h2></div>
+      <dl class="card-body space-y-3 text-sm">
+        <% b.campos.forEach(function (c) { %>
+          <div><dt class="text-muted-foreground"><%= c.rotulo %></dt><dd class="break-words font-medium"><%= c.valor || '—' %></dd></div>
+        <% }); %>
+      </dl>
+    </div>
+  <% }); %>
+</div>
+
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Projetos do cliente</h2><span class="text-xs text-muted-foreground"><%= projetos.length >= limite ? 'Mostrando os ' + limite + ' mais recentes' : '' %></span></div>
+    <% if (!projetos.length) { %>
+      <%- include('../partials/estado-vazio', { mensagem: 'Nenhum projeto ligado a este cliente.', icone: 'folder' }) %>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead><tr><th>Projeto</th><th>Previsão</th><th>Status</th></tr></thead>
+          <tbody>
+            <% projetos.forEach(function (p) { %>
+              <tr class="linha-link" onclick="location.href='/projetos/<%= p.id %>'">
+                <td class="font-medium"><a href="/projetos/<%= p.id %>"><%= p.nome %></a></td>
+                <td class="text-muted-foreground"><%= data(p.data_prevista) %></td>
+                <td><span class="badge <%= p.st.badge %>"><%= p.st.nome %></span></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Tarefas do cliente</h2><span class="text-xs text-muted-foreground"><%= tarefas.length >= limite ? 'Mostrando as ' + limite + ' mais recentes' : '' %></span></div>
+    <% if (!tarefas.length) { %>
+      <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma tarefa ligada a este cliente.', icone: 'check-square' }) %>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead><tr><th>Tarefa</th><th>Responsável</th><th>Data</th><th>Situação</th></tr></thead>
+          <tbody>
+            <% tarefas.forEach(function (t) { %>
+              <tr>
+                <td class="font-medium"><%= t.nome || t.descricao || ('#' + t.id) %></td>
+                <td class="text-muted-foreground"><%= t.usuario_nome || '—' %></td>
+                <td class="text-muted-foreground"><%= data(t.data_planejada) %></td>
+                <td><span class="badge <%= t.sit.badge %>"><%= t.sit.nome %></span></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

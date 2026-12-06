@@ -1,0 +1,55 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', {
+  titulo: 'Tarefas',
+  subtitulo: projetoNome ? 'Tarefas do projeto ' + projetoNome + ' (só consulta).' : 'Tarefas de todas as contas (só consulta).'
+}) %>
+
+<div class="card">
+  <form method="get" action="/tarefas" class="flex flex-wrap items-end gap-3 p-6 pb-4">
+    <% if (filtros.projeto) { %><input type="hidden" name="projeto" value="<%= filtros.projeto %>"><% } %>
+    <div class="relative min-w-[220px] flex-1 sm:max-w-sm">
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"><%- include('../partials/icone', { nome: 'search' }) %></span>
+      <input type="search" name="q" value="<%= filtros.q %>" class="input pl-9" placeholder="Buscar na tarefa..." aria-label="Buscar">
+    </div>
+    <select name="conta" class="input w-auto max-w-[220px]" aria-label="Conta">
+      <option value="">Todas as contas</option>
+      <% contas.forEach(function (c) { %><option value="<%= c.id %>" <%= filtros.conta === c.id ? 'selected' : '' %>><%= c.nome %></option><% }); %>
+    </select>
+    <select name="situacao" class="input w-auto" aria-label="Situação">
+      <option value="">Todas as situações</option>
+      <% situacoes.forEach(function (s) { %><option value="<%= s.id %>" <%= filtros.situacao === s.id ? 'selected' : '' %>><%= s.nome %></option><% }); %>
+    </select>
+    <button type="submit" class="btn btn-outline">Filtrar</button>
+    <% if (filtros.q || filtros.conta || filtros.situacao || filtros.projeto) { %><a href="/tarefas" class="btn btn-ghost">Limpar</a><% } %>
+  </form>
+  <% if (projetoNome) { %>
+    <p class="px-6 pb-4 text-sm text-muted-foreground">Filtrando pelo projeto <a class="font-medium text-primary hover:underline" href="/projetos/<%= filtros.projeto %>"><%= projetoNome %></a>.</p>
+  <% } %>
+
+  <% if (!tarefas.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma tarefa encontrada.', icone: 'check-square' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Tarefa</th><th>Conta</th><th>Responsável</th><th>Projeto</th><th>Planejada</th><th>Situação</th></tr></thead>
+        <tbody>
+          <% tarefas.forEach(function (t) { %>
+            <tr>
+              <td class="max-w-[320px]">
+                <p class="truncate font-medium"><%= t.nome || t.descricao || ('#' + t.id) %></p>
+                <% if (t.nome && t.descricao) { %><p class="truncate text-xs text-muted-foreground"><%= t.descricao %></p><% } %>
+              </td>
+              <td><a class="hover:underline" href="/contas/<%= t.conta %>"><%= t.conta_nome || ('#' + t.conta) %></a></td>
+              <td class="text-muted-foreground"><%= t.usuario_nome || '—' %></td>
+              <td><% if (t.projeto) { %><a class="hover:underline" href="/projetos/<%= t.projeto %>"><%= t.projeto_nome || ('#' + t.projeto) %></a><% } else { %><span class="text-muted-foreground">—</span><% } %></td>
+              <td class="text-muted-foreground"><%= data(t.data_planejada) %></td>
+              <td><span class="badge <%= t.sit.badge %>"><%= t.sit.nome %></span></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+  <%- include('../partials/paginacao', { paginacao: paginacao, base: '/tarefas', filtros: filtros }) %>
+</div>
+<%- include('../partials/footer') %>

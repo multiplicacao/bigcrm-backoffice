@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big CRM BackOffice · Arquitetura do banco de dados</title>
+<!-- Mesmos tokens do sistema (fonte única). Abra este arquivo direto do repositório: o caminho é relativo a docs/. -->
+<link rel="stylesheet" href="../public/css/tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: hsl(var(--background)); color: hsl(var(--foreground));
+    font: 15px/1.55 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  code, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .85em; }
+  a { color: hsl(var(--primary)); }
+  h1, h2, h3 { line-height: 1.25; margin: 0; }
+  h2 { font-size: 1.35rem; }
+  h3 { font-size: 1rem; }
+  p { margin: .4rem 0; }
+  .muted { color: hsl(var(--muted-foreground)); }
+
+  /* Domínios (cada grupo de tabelas tem uma cor de token) */
+  [data-d="contas"]   { --dom: var(--primary); }
+  [data-d="cadastro"] { --dom: var(--success); }
+  [data-d="sac"]      { --dom: var(--warning); }
+  [data-d="admin"]    { --dom: var(--info); }
+  [data-d="conteudo"] { --dom: var(--accent-foreground); }
+  [data-d="sessao"]   { --dom: var(--muted-foreground); }
+
+  /* Topo */
+  .topo { background: hsl(var(--navy)); color: #fff; padding: 2rem 0 1.5rem; }
+  .topo .muted { color: hsl(var(--sidebar-muted)); }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 0 1.5rem; }
+  .topo-linha { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+  .topo h1 { font-size: 1.7rem; }
+  .eyebrow { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: hsl(var(--mint)); font-weight: 600; }
+  .stats { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+  .stat { background: hsl(var(--sidebar-accent)); border: 1px solid hsl(var(--sidebar-border)); border-radius: var(--radius); padding: .6rem 1rem; min-width: 150px; }
+  .stat b { display: block; font-size: 1.35rem; }
+  .stat span { font-size: .78rem; color: hsl(var(--sidebar-muted)); }
+  nav.indice { display: flex; gap: .25rem; flex-wrap: wrap; margin-top: 1.25rem; }
+  nav.indice a { color: #fff; text-decoration: none; font-size: .85rem; padding: .35rem .75rem; border-radius: 999px; background: hsl(var(--sidebar-accent)); }
+  nav.indice a:hover { background: hsl(var(--primary)); }
+  .btn-tema { background: hsl(var(--sidebar-accent)); color: #fff; border: 1px solid hsl(var(--sidebar-border)); border-radius: var(--radius); padding: .45rem .8rem; cursor: pointer; font: inherit; font-size: .85rem; }
+
+  section { padding: 2.25rem 0 .5rem; }
+  .sec-cab { margin-bottom: 1rem; }
+  .card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 2px); box-shadow: var(--shadow-card); }
+
+  /* Legenda */
+  .legenda { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: .82rem; color: hsl(var(--muted-foreground)); margin: .75rem 0 1rem; align-items: center; }
+  .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: hsl(var(--dom)); vertical-align: -1px; margin-right: .35rem; }
+  .legenda .ln { display: inline-block; width: 28px; height: 0; border-top: 2px solid hsl(var(--muted-foreground)); vertical-align: middle; margin-right: .35rem; }
+  .legenda .ln.tr { border-top-style: dashed; }
+
+  /* Visão geral */
+  .visao { display: grid; grid-template-columns: 1fr 300px 1fr; gap: 0; align-items: stretch; }
+  .sistema { padding: 1.25rem; }
+  .sistema h3 { display: flex; align-items: center; gap: .5rem; }
+  .sistema ul { margin: .6rem 0 0; padding-left: 1.1rem; font-size: .88rem; }
+  .sistema li { margin: .15rem 0; }
+  .pill { display: inline-block; font-size: .7rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+  .ponte { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 1rem; position: relative; }
+  .cilindro { width: 100%; text-align: center; position: relative; padding: 2.2rem 1rem 1.6rem; color: #fff;
+    background: hsl(var(--navy)); border-radius: 50% / 22px; }
+  .cilindro::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 44px; border-radius: 50%; background: hsl(var(--primary)); }
+  .cilindro > * { position: relative; }
+  .cilindro b { font-size: 1.05rem; display: block; }
+  .cilindro small { color: hsl(var(--sidebar-muted)); display: block; font-size: .78rem; }
+  .fluxo-lateral { display: flex; flex-direction: column; gap: .5rem; margin: 0 -1rem; }
+  .seta-h { display: flex; align-items: center; gap: .4rem; font-size: .75rem; color: hsl(var(--muted-foreground)); }
+  .seta-h::before, .seta-h::after { content: ''; flex: 1; border-top: 2px dashed hsl(var(--border)); }
+  .ambientes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+  .ambiente { padding: 1rem 1.25rem; font-size: .88rem; }
+
+  /* Diagrama ER */
+  .er-scroll { overflow-x: auto; padding: 1.25rem; }
+  .er { position: relative; display: grid; grid-template-columns: repeat(5, 218px); column-gap: 52px; padding-left: 44px; min-width: max-content; align-items: start; }
+  .er svg.ligacoes { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+  .er-col { display: flex; flex-direction: column; gap: 28px; }
+  .er-col-titulo { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: hsl(var(--muted-foreground)); font-weight: 600; margin-bottom: -16px; }
+  .tab { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius); box-shadow: var(--shadow-card);
+    overflow: hidden; transition: opacity .2s, box-shadow .2s, transform .2s; cursor: pointer; position: relative; z-index: 1; }
+  .tab-cab { padding: .55rem .75rem; border-top: 4px solid hsl(var(--dom)); background: hsl(var(--dom) / .08); display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+  .tab-cab b { font-family: 'JetBrains Mono', monospace; font-size: .74rem; overflow-wrap: anywhere; }
+  .uso { display: flex; gap: 3px; }
+  .uso span { font-size: .62rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+  .uso .L { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+  .uso .G { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+  .col { display: grid; grid-template-columns: 18px 1fr auto; gap: .35rem; align-items: center; padding: .22rem .75rem; font-size: .75rem; border-top: 1px solid hsl(var(--border) / .6); }
+  .col .nome { font-family: 'JetBrains Mono', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col .tipo { color: hsl(var(--muted-foreground)); font-size: .68rem; }
+  .col .k { font-size: .6rem; font-weight: 700; text-align: center; border-radius: 3px; }
+  .col .k.pk { color: hsl(var(--warning)); }
+  .col .k.fk { color: hsl(var(--info)); }
+  .col.w .nome { color: hsl(var(--primary)); font-weight: 600; }
+  .col.w .nome::after { content: ' ✎'; font-size: .7rem; }
+  .col.nao .nome { color: hsl(var(--muted-foreground)); }
+  .tab-extra { padding: .3rem .75rem .45rem; font-size: .7rem; color: hsl(var(--muted-foreground)); border-top: 1px solid hsl(var(--border) / .6); }
+  .er.foco .tab:not(.rel) { opacity: .25; }
+  .er.foco .tab.rel { box-shadow: var(--shadow-modal); }
+  .er.foco .tab.sel { transform: translateY(-2px); }
+  path.lig { fill: none; stroke: hsl(var(--dom)); stroke-width: 1.6; opacity: .55; transition: opacity .2s, stroke-width .2s; }
+  path.lig.tr { stroke-dasharray: 5 4; opacity: .35; }
+  .er.foco path.lig { opacity: .06; }
+  .er.foco path.lig.ativa { opacity: 1; stroke-width: 2.4; }
+  .er-dica { font-size: .8rem; color: hsl(var(--muted-foreground)); padding: 0 1.25rem 1rem; }
+
+  /* Fluxogramas */
+  .fluxos { display: grid; grid-template-columns: repeat(auto-fit, minmax(620px, 1fr)); gap: 1.25rem; }
+  .fluxo { padding: 1.25rem; }
+  .fluxo h3 { margin-bottom: .2rem; }
+  .fluxo > p { font-size: .85rem; }
+  svg.fc { width: 100%; height: auto; display: block; margin-top: .75rem; }
+  svg.fc text { font-family: 'Plus Jakarta Sans', sans-serif; fill: hsl(var(--foreground)); font-size: 12.5px; }
+  svg.fc text.sql { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: hsl(var(--muted-foreground)); }
+  svg.fc text.rot { font-size: 11px; fill: hsl(var(--muted-foreground)); font-weight: 600; }
+  svg.fc .no rect, svg.fc .no polygon, svg.fc .no ellipse { fill: hsl(var(--card)); stroke: hsl(var(--border)); stroke-width: 1.5; }
+  svg.fc .no.bo rect { fill: hsl(var(--primary) / .1); stroke: hsl(var(--primary)); }
+  svg.fc .no.pn rect { fill: hsl(var(--muted)); stroke: hsl(var(--muted-foreground) / .5); stroke-dasharray: 4 3; }
+  svg.fc .no.dec polygon { fill: hsl(var(--warning) / .12); stroke: hsl(var(--warning)); }
+  svg.fc .no.ini ellipse, svg.fc .no.ini rect { fill: hsl(var(--primary)); stroke: hsl(var(--primary)); }
+  svg.fc .no.ini text { fill: #fff; font-weight: 600; }
+  svg.fc .no.err rect { fill: hsl(var(--destructive) / .1); stroke: hsl(var(--destructive)); }
+  svg.fc .no.ok rect { fill: hsl(var(--success) / .12); stroke: hsl(var(--success)); }
+  svg.fc .ar { fill: none; stroke: hsl(var(--muted-foreground)); stroke-width: 1.5; }
+  svg.fc .seta-ponta { fill: hsl(var(--muted-foreground)); }
+  .leg-fluxo { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .78rem; color: hsl(var(--muted-foreground)); margin-top: .5rem; }
+  .leg-fluxo span::before { content: ''; display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: .35rem; vertical-align: -1px; border: 1.5px solid; }
+  .leg-fluxo .bo::before { background: hsl(var(--primary) / .1); border-color: hsl(var(--primary)); }
+  .leg-fluxo .pn::before { background: hsl(var(--muted)); border-color: hsl(var(--muted-foreground) / .5); border-style: dashed; }
+  .leg-fluxo .dec::before { background: hsl(var(--warning) / .12); border-color: hsl(var(--warning)); }
+
+  /* Dicionário */
+  .filtro { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+  .filtro input[type=search] { height: 38px; min-width: 280px; border: 1px solid hsl(var(--input)); border-radius: var(--radius); background: hsl(var(--card)); color: inherit; padding: 0 .75rem; font: inherit; font-size: .9rem; }
+  .filtro input[type=search]:focus { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+  .filtro label { font-size: .85rem; color: hsl(var(--muted-foreground)); display: flex; gap: .35rem; align-items: center; cursor: pointer; }
+  .dic { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 1.25rem; }
+  .dic-item { overflow: hidden; scroll-margin-top: 1rem; }
+  .dic-item.destaque { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+  .dic-cab { padding: 1rem 1.25rem .75rem; border-top: 4px solid hsl(var(--dom)); }
+  .dic-cab h3 { font-family: 'JetBrains Mono', monospace; display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+  .dic-cab p { font-size: .85rem; }
+  .meta { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+  .meta span { font-size: .72rem; padding: .15rem .55rem; border-radius: 999px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+  .meta span.g { background: hsl(var(--primary) / .12); color: hsl(var(--primary)); font-weight: 600; }
+  table.cols { width: 100%; border-collapse: collapse; font-size: .8rem; table-layout: fixed; }
+  table.cols th:nth-child(1) { width: 44%; } table.cols th:nth-child(2) { width: 22%; }
+  table.cols th { text-align: left; font-weight: 600; color: hsl(var(--muted-foreground)); padding: .45rem 1.25rem; border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted) / .5); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+  table.cols td { padding: .35rem 1.25rem; border-top: 1px solid hsl(var(--border) / .6); vertical-align: top; }
+  table.cols td:first-child { font-family: 'JetBrains Mono', monospace; overflow-wrap: anywhere; }
+  table.cols td.t { font-family: 'JetBrains Mono', monospace; color: hsl(var(--muted-foreground)); font-size: .72rem; overflow-wrap: anywhere; }
+  table.cols tr.x td { color: hsl(var(--muted-foreground)); }
+  table.cols tr.x { display: none; }
+  .dic.todas table.cols tr.x { display: table-row; }
+  .tag { font-size: .65rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-left: .3rem; }
+  .tag.pk { background: hsl(var(--warning) / .15); color: hsl(var(--warning)); }
+  .tag.fk { background: hsl(var(--info) / .12); color: hsl(var(--info)); }
+  .tag.w { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+  .dic-rodape { font-size: .75rem; color: hsl(var(--muted-foreground)); padding: .5rem 1.25rem .8rem; border-top: 1px solid hsl(var(--border)); }
+
+  /* Regras */
+  .regras { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+  .regra { padding: 1rem 1.25rem; font-size: .88rem; }
+  .regra h3 { margin-bottom: .35rem; }
+  table.simples { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: .4rem; }
+  table.simples td, table.simples th { padding: .3rem .4rem; border-top: 1px solid hsl(var(--border)); text-align: left; }
+  table.simples th { color: hsl(var(--muted-foreground)); font-weight: 600; font-size: .75rem; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; }
+  .b-warning { background: hsl(var(--warning) / .12); color: hsl(var(--warning)); }
+  .b-info { background: hsl(var(--info) / .12); color: hsl(var(--info)); }
+  .b-success { background: hsl(var(--success) / .12); color: hsl(var(--success)); }
+
+  footer { padding: 2rem 0 3rem; font-size: .8rem; color: hsl(var(--muted-foreground)); }
+
+  @media (max-width: 1000px) {
+    .visao { grid-template-columns: 1fr; gap: 1rem; }
+    .fluxo-lateral { display: none; }
+    .ambientes { grid-template-columns: 1fr; }
+    .fluxos, .dic { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap">
+    <div class="topo-linha">
+      <div>
+        <div class="eyebrow">Big CRM · BackOffice · Documentação</div>
+        <h1>Arquitetura do banco de dados</h1>
+        <p class="muted">MySQL 9.7 compartilhado com o <b>bigcrm-painel</b>. Esta página mostra as tabelas que o BackOffice lê e grava, como elas se ligam e os fluxos que passam por elas.</p>
+      </div>
+      <button class="btn-tema" type="button" id="btnTema">◐ Tema claro/escuro</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>87</b><span>tabelas no banco</span></div>
+      <div class="stat"><b>13</b><span>usadas pelo BackOffice</span></div>
+      <div class="stat"><b>10</b><span>recebem escrita do BackOffice</span></div>
+      <div class="stat"><b>1</b><span>própria (<code>backoffice_sessoes</code>)</span></div>
+      <div class="stat"><b>0</b><span>FOREIGN KEY reais entre elas</span></div>
+    </div>
+    <nav class="indice">
+      <a href="#visao">1 · Visão geral</a>
+      <a href="#er">2 · Diagrama de relacionamentos</a>
+      <a href="#fluxos">3 · Fluxogramas</a>
+      <a href="#dicionario">4 · Dicionário de tabelas</a>
+      <a href="#regras">5 · Regras e convenções</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. VISÃO GERAL -->
+  <section id="visao">
+    <div class="sec-cab">
+      <h2>1 · Visão geral: dois sistemas, um banco</h2>
+      <p class="muted">O painel é usado pelas empresas clientes; o BackOffice é usado pela equipe Big CRM. Os dois falam direto com o mesmo banco, sem API no meio.</p>
+    </div>
+    <div class="visao">
+      <div class="card sistema">
+        <h3>bigcrm-painel <span class="pill">clientes</span></h3>
+        <p class="muted" style="font-size:.85rem">Dono da estrutura das tabelas. Cria e mantém quase todos os dados.</p>
+        <ul>
+          <li>Cria <code>contas</code> e <code>usuarios</code> no cadastro</li>
+          <li>Grava <code>projetos</code>, <code>clientes</code>, <code>tarefas</code> e as outras ~70 tabelas</li>
+          <li>Abre <code>sac_chamados</code> e grava as mensagens do cliente</li>
+          <li>Fecha o chamado com <code>nota</code> (situação 2)</li>
+          <li>Lê <code>contas_planos</code> (limites) e <code>ferramenta_paginas_modelos</code></li>
+          <li>Sessões na tabela <code>sessions</code></li>
+        </ul>
+      </div>
+      <div class="ponte">
+        <div class="fluxo-lateral" style="width:100%">
+          <div class="seta-h">← lê e grava →</div>
+        </div>
+        <div class="cilindro" style="margin:.75rem 0">
+          <b>bigcrm-database</b>
+          <small>MySQL 9.7 · Easy Panel</small>
+          <small style="margin-top:.4rem">87 tabelas · fuso America/Sao_Paulo</small>
+        </div>
+        <div class="fluxo-lateral" style="width:100%">
+          <div class="seta-h">← lê e grava →</div>
+        </div>
+      </div>
+      <div class="card sistema">
+        <h3>bigcrm-backoffice <span class="pill">equipe Big CRM</span></h3>
+        <p class="muted" style="font-size:.85rem">Não altera a estrutura. Lê 13 tabelas e grava só o necessário:</p>
+        <ul>
+          <li><code>contas</code>: só <code>plano</code> e <code>status</code></li>
+          <li><code>contas_planos</code>: cria e edita planos</li>
+          <li><code>ferramenta_paginas_modelos</code>: cria, edita e exclui modelos</li>
+          <li><code>administradores</code>: cria e edita (senha bcrypt)</li>
+          <li><code>administradores_acessos</code>: um registro por login</li>
+          <li><code>usuarios</code>: só <code>perfil</code> e <code>status</code></li>
+          <li><code>sac_chamados</code>: só <code>situacao</code></li>
+          <li><code>sac_chamados_situacoes</code>: cadastro das situações</li>
+          <li><code>sac_chamados_interacoes</code>: respostas da equipe</li>
+          <li><code>backoffice_sessoes</code>: sessões (automático) e encerrar sessão</li>
+        </ul>
+      </div>
+    </div>
+    <div class="ambientes">
+      <div class="card ambiente">
+        <h3>Conexão em produção (Easy Panel)</h3>
+        <p>Host interno <code>server_bigcrm-database</code>, porta <code>3306</code>. O tráfego não sai do servidor.</p>
+      </div>
+      <div class="card ambiente">
+        <h3>Conexão no desenvolvimento local</h3>
+        <p>IP do VPS <code>217.216.54.2</code>, porta externa <code>3313</code>. O domínio <code>vpsprojetos.multiplicacao.com.br</code> passa pela Cloudflare e não aceita MySQL (timeout).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. DIAGRAMA ER -->
+  <section id="er">
+    <div class="sec-cab">
+      <h2>2 · Diagrama de relacionamentos</h2>
+      <p class="muted">As 13 tabelas que o BackOffice usa. Cada linha liga a coluna que guarda o id (lado ●) à tabela de origem (lado ▶). Passe o mouse numa tabela para ver só as ligações dela; clique para abrir o dicionário.</p>
+    </div>
+    <div class="legenda">
+      <span data-d="contas"><i></i>Contas e planos</span>
+      <span data-d="cadastro"><i></i>Dados da conta (painel)</span>
+      <span data-d="sac"><i></i>SAC</span>
+      <span data-d="admin"><i></i>Administração</span>
+      <span data-d="conteudo"><i></i>Conteúdo</span>
+      <span data-d="sessao"><i></i>Sessão</span>
+      <span><span class="ln"></span>ligação usada pelo BackOffice</span>
+      <span><span class="ln tr"></span>ligação só do painel</span>
+      <span><b class="mono" style="color:hsl(var(--primary))">coluna ✎</b> = o BackOffice grava</span>
+      <span class="uso"><span class="L">L</span> lê <span class="G">G</span> grava</span>
+    </div>
+    <div class="card">
+      <div class="er-scroll">
+        <div class="er" id="er-grade"></div>
+      </div>
+      <div class="er-dica">Colunas em cinza existem, mas o BackOffice não usa. As colunas que só o painel usa ficam resumidas no rodapé de cada tabela e aparecem completas no dicionário.</div>
+    </div>
+  </section>
+
+  <!-- 3. FLUXOGRAMAS -->
+  <section id="fluxos">
+    <div class="sec-cab">
+      <h2>3 · Fluxogramas: o caminho dos dados</h2>
+      <p class="muted">Quais tabelas cada operação lê e grava, na ordem em que acontece.</p>
+      <div class="leg-fluxo">
+        <span class="bo">passo no BackOffice</span>
+        <span class="pn">passo no bigcrm-painel</span>
+        <span class="dec">decisão</span>
+      </div>
+    </div>
+    <div class="fluxos">
+      <div class="card fluxo">
+        <h3>Login do administrador</h3>
+        <p class="muted"><code>POST /login</code> · <code>routes/login.js</code></p>
+        <div id="fc-login"></div>
+      </div>
+      <div class="card fluxo">
+        <h3>Ciclo de vida de um chamado do SAC</h3>
+        <p class="muted">Começa no painel, é tratado no BackOffice e termina no painel.</p>
+        <div id="fc-sac"></div>
+      </div>
+      <div class="card fluxo">
+        <h3>Conta, plano e pagamentos</h3>
+        <p class="muted">A conta nasce no painel; o BackOffice só troca plano e status.</p>
+        <div id="fc-conta"></div>
+      </div>
+      <div class="card fluxo">
+        <h3>Modelos de páginas</h3>
+        <p class="muted">Criados no BackOffice, usados pelas contas no editor do painel.</p>
+        <div id="fc-modelos"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. DICIONÁRIO -->
+  <section id="dicionario">
+    <div class="sec-cab">
+      <h2>4 · Dicionário de tabelas</h2>
+      <p class="muted">Colunas e tipos lidos do banco (<code>information_schema</code>) em 06/12/2026.</p>
+    </div>
+    <div class="filtro">
+      <input type="search" id="busca" placeholder="Buscar tabela ou coluna…">
+      <label><input type="checkbox" id="mostrarTodas"> Mostrar também as colunas que só o painel usa</label>
+    </div>
+    <div class="dic" id="dic"></div>
+  </section>
+
+  <!-- 5. REGRAS -->
+  <section id="regras">
+    <div class="sec-cab"><h2>5 · Regras e convenções</h2></div>
+    <div class="regras">
+      <div class="card regra">
+        <h3>Não alterar a estrutura</h3>
+        <p>As tabelas são do painel. O BackOffice não cria colunas, índices nem tabelas, com exceção de <code>backoffice_sessoes</code>, criada pelo <code>express-mysql-session</code>. Mudança de estrutura precisa ser combinada com o painel.</p>
+      </div>
+      <div class="card regra">
+        <h3>Vínculos só na aplicação</h3>
+        <p>As tabelas herdadas do Supabase não têm <code>FOREIGN KEY</code>: a coluna guarda o id e o código faz o <code>LEFT JOIN</code>. Por isso um registro pode apontar para um id que não existe mais, e as telas mostram “—” nesse caso.</p>
+      </div>
+      <div class="card regra">
+        <h3>Situações do SAC</h3>
+        <p>Rótulos cadastrados em <code>/sac/situacoes</code> (<code>sac_chamados_situacoes</code>). 0 fica fixo no código; 1 e 2 só podem ser renomeadas; novas começam em 3.</p>
+        <table class="simples">
+          <tr><th>situacao</th><th>Rótulo</th><th>Quem grava</th></tr>
+          <tr><td><code>NULL</code> / <code>0</code></td><td><span class="badge b-warning">Aberto</span></td><td>painel (ao abrir)</td></tr>
+          <tr><td><code>1</code></td><td><span class="badge b-info">Em andamento</span></td><td>BackOffice</td></tr>
+          <tr><td><code>2</code></td><td><span class="badge b-success">Fechado</span></td><td>painel (nota) ou BackOffice</td></tr>
+        </table>
+      </div>
+      <div class="card regra">
+        <h3>Senhas e sessões</h3>
+        <p><code>administradores.senha</code> guarda hash bcrypt. Senhas antigas em texto puro são aceitas uma vez e trocadas pelo hash no mesmo login. As sessões do BackOffice ficam em <code>backoffice_sessoes</code> (8 h), separadas da tabela <code>sessions</code> do painel.</p>
+      </div>
+      <div class="card regra">
+        <h3>Status como texto livre</h3>
+        <p><code>contas.status</code>: <code>'ativo'</code> ou qualquer outro valor (inativo). <code>contas_pagamentos.status</code> mistura português e inglês (<code>pago</code>/<code>complete</code>, <code>pendente</code>/<code>pending</code>…) e é comparado sem diferenciar maiúsculas.</p>
+      </div>
+      <div class="card regra">
+        <h3>Unidades e datas</h3>
+        <p><code>contas_planos.espaco</code> é em <b>GB</b>. Datas em <code>datetime</code> no fuso <code>America/Sao_Paulo</code>; inserções do BackOffice usam <code>NOW()</code>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  Fonte: <code>docs/banco-de-dados.md</code> e consulta ao <code>information_schema</code>. Ao mudar tabelas, colunas ou usos no código, atualize esta página junto com o <code>.md</code>.
+</footer>
+
+<script>
+/* ============================================================
+   DADOS — uma entrada por tabela.
+   Coluna: "nome tipo [flags]"  flags: pk · fk:tabela · r (BackOffice lê) · w (BackOffice grava) · x (só painel)
+   ============================================================ */
+const TABELAS = {
+  contas_planos: {
+    d: 'contas', uso: 'LG', col: 0,
+    desc: 'Planos de assinatura e seus limites. O painel compara os limites com o uso da conta.',
+    quem: 'BackOffice (cria/edita)', onde: 'planos, contas, dashboard, pagamentos',
+    cols: ['id bigint pk r', 'nome longtext w', 'descricao longtext w', 'valor double w', 'usuarios int w', 'clientes int w', 'projetos int w', 'espaco int w', 'data_cadastro datetime r'],
+    notas: { espaco: 'limite em GB', valor: 'mensalidade em R$, ≥ 0', nome: 'obrigatório, até 100 caracteres' },
+  },
+  contas_pagamentos: {
+    d: 'contas', uso: 'L', col: 0,
+    desc: 'Histórico de pagamentos das contas. O BackOffice só lista e filtra.',
+    quem: 'fora do BackOffice', onde: 'pagamentos',
+    cols: ['id bigint pk r', 'data_cadastro datetime r', 'conta bigint fk:contas r', 'usuario bigint fk:usuarios', 'plano int fk:contas_planos r', 'valor longtext r', 'metodo_pagamento longtext r', 'descricao longtext r', 'status longtext r'],
+    notas: { status: 'texto livre PT/EN, sem diferenciar maiúsculas', valor: 'número guardado como texto' },
+  },
+  ferramenta_paginas_modelos: {
+    d: 'conteudo', uso: 'LG', col: 0,
+    desc: 'Modelos de landing page oferecidos às contas no editor de páginas do painel.',
+    quem: 'BackOffice (cria/edita/exclui)', onde: 'paginas-modelos',
+    cols: ['id bigint pk r', 'nome longtext w', 'descricao longtext w', 'categoria longtext w', 'html_conteudo longtext w', 'data_cadastro datetime r', 'conta bigint fk:contas x', 'usuario_cadastro bigint x', 'pagina bigint x'],
+    notas: { categoria: 'agrupa no editor (ORDER BY categoria, nome)', conta: 'herdado; NULL nos modelos do BackOffice' },
+  },
+  contas: {
+    d: 'contas', uso: 'LG', col: 1,
+    desc: 'A empresa cliente (tenant) do Big CRM. Tudo no painel pertence a uma conta.',
+    quem: 'painel (cadastro); BackOffice muda plano e status', onde: 'dashboard, contas, pagamentos, sac',
+    cols: ['id bigint pk r', 'data_cadastro datetime r', 'nome longtext r', 'plano int fk:contas_planos w', 'plano_expirar datetime r', 'status varchar(255) w', 'valor_hora double r', 'chave_unica varchar(50) r',
+      'ferramenta_imoveis int x', 'ferramenta_areacliente int x', 'ferramenta_clientes_usuarios int x', 'ferramenta_sac int x', 'feramenta_clientes_documentos int x', 'ferramenta_cliente_cobrancas int x', 'ferramenta_areacliente_imoveis int x', 'ferramenta_areacliente_financeiro int x', 'ferramenta_areacliente_documentos int x', 'ferramenta_areacliente_noticias int x', 'ferramenta_areacliente_indicacoes int x', 'creditos decimal(14,2) x', 'ferramenta_paginas int x', 'ferramenta_campanhas int x', 'tema_cor_principal_1 varchar(255) x', 'tema_cor_botao varchar(255) x', 'ferramenta_busca_leads int x', 'ferramenta_financas int x', 'ferramenta_multiempresas int x', 'ferramenta_qualificacao_leads int x', 'ferramenta_projetos int x', 'ferramenta_whatsapp int x', 'ferramenta_crm int x', 'ferramenta_crm_funilstatus longtext x', 'ferramenta_crm_menu longtext x', 'ferramenta_api_leads int x', 'ferramenta_api_token longtext x', 'ferramenta_api int x', 'ferramenta_website int x', 'bloquear_painel int x', 'link_cobrancas longtext x', 'ferramenta_vendas tinyint x', 'ferramenta_rotas tinyint x', 'ferramenta_contratos tinyint x', 'ferramenta_propostas tinyint x'],
+    notas: { status: "'ativo' ou outro valor (inativo)", chave_unica: 'slug das landing pages', plano: 'editável em /contas/:id' },
+  },
+  tarefas: {
+    d: 'cadastro', uso: 'L', col: 1,
+    desc: 'Tarefas das contas (de projetos, clientes ou soltas).',
+    quem: 'painel', onde: 'tarefas, projetos/detalhe, clientes/detalhe, dashboard (contagem)',
+    cols: ['id bigint pk r', 'conta bigint fk:contas r', 'usuario bigint fk:usuarios r', 'projeto bigint fk:projetos r', 'cliente bigint fk:clientes r',
+      'nome longtext r', 'descricao longtext r', 'realizada int r', 'data_planejada datetime r', 'data_realizado datetime r', 'horas_planejadas decimal(14,2) r', 'horas_realizadas decimal(14,2) r',
+      'data_cadastro datetime x', 'status bigint x', 'tipo bigint x', 'subtarefa bigint x', 'cor longtext x', 'negocio bigint x'],
+    notas: { realizada: '1 concluída; pendente com data planejada no passado = atrasada', status: '→ tarefas_status (por conta, hoje vazia)' },
+  },
+  usuarios: {
+    d: 'cadastro', uso: 'LG', col: 2,
+    desc: 'Pessoas que acessam o painel, sempre ligadas a uma conta.',
+    quem: 'painel; BackOffice muda perfil e status', onde: 'usuarios, dashboard (total), contas/detalhe, sac',
+    cols: ['id bigint pk r', 'conta bigint fk:contas r', 'nome longtext r', 'email longtext r', 'perfil varchar(255) w', 'status int w',
+      'data_cadastro datetime r', 'senha longtext x', 'visualizar_valor int x', 'treinamento_1 int x', 'treinamento_equipe int x', 'treinamento_tarefas_tipos int x', 'treinamento_status int x', 'treinamento_projetos int x', 'treinamento_usuario_dashboard int x', 'tema_menu int x', 'tema_cor int x', 'telefone longtext x', 'email_notificacoes_tarefas int x', 'foto_url longtext x', 'agenda_publica tinyint(1) x', 'agenda_publica_chave varchar(64) x', 'agenda_publica_duracao int x'],
+    notas: { status: '1 ativo · -1 excluído (fica fora das contagens)', perfil: 'gestor · lider · vendedor; a conta mantém ao menos um gestor ativo' },
+  },
+  clientes: {
+    d: 'cadastro', uso: 'L', col: 2,
+    desc: 'Clientes cadastrados por cada conta no painel.',
+    quem: 'painel', onde: 'clientes, contas/detalhe, projetos',
+    cols: ['id bigint pk r', 'conta bigint fk:contas r', 'nome longtext r', 'status int r',
+      'data_cadastro datetime r', 'empresa_razaosocial longtext r', 'empresa_cnpj longtext r', 'empresa_ie longtext r', 'empresa_classificacao longtext r', 'endereco_cep longtext r', 'endereco_logradouro longtext r', 'endereco_numero longtext r', 'endereco_bairro longtext r', 'endereco_cidade longtext r', 'endereco_estado longtext r', 'contato_nome longtext r', 'contato_telefone longtext r', 'contato_email longtext r', 'contato_instagram longtext r', 'contato_website longtext r', 'latitude decimal(10,7) x', 'longitude decimal(10,7) x', 'lead_id bigint x', 'imovel longtext x'],
+    notas: { lead_id: 'única FOREIGN KEY real: → crm_leads (tabela do painel)' },
+  },
+  projetos: {
+    d: 'cadastro', uso: 'L', col: 2,
+    desc: 'Projetos de cada conta.',
+    quem: 'painel', onde: 'projetos, clientes/detalhe, tarefas, dashboard (total), contas/detalhe',
+    cols: ['id bigint pk r', 'conta bigint fk:contas r', 'nome longtext r', 'status int r', 'cliente bigint fk:clientes r',
+      'data_cadastro datetime r', 'data_prevista datetime r', 'data_realizada datetime r', 'acesso int r', 'chave_publica longtext x'],
+  },
+  sac_chamados: {
+    d: 'sac', uso: 'LG', col: 3,
+    desc: 'Chamados de suporte abertos pelos usuários das contas no painel.',
+    quem: 'painel (abre/fecha); BackOffice muda situação', onde: 'dashboard, sac',
+    cols: ['id bigint pk r', 'data_cadastro datetime r', 'conta bigint fk:contas r', 'usuario bigint fk:usuarios r', 'situacao int fk:sac_chamados_situacoes w', 'assunto longtext r', 'descricao longtext r', 'nota int r', 'categoria bigint x'],
+    notas: { situacao: 'NULL/0 aberto · 1 em andamento · 2 fechado', nota: '1 a 5, gravada pelo cliente ao fechar' },
+  },
+  sac_chamados_interacoes: {
+    d: 'sac', uso: 'LG', col: 3,
+    desc: 'Mensagens da conversa de um chamado.',
+    quem: 'painel (cliente) e BackOffice (equipe)', onde: 'sac/detalhe',
+    cols: ['id bigint pk r', 'data_cadastro datetime r', 'chamado bigint fk:sac_chamados w', 'descricao longtext w', 'administrador int fk:administradores w'],
+    notas: { administrador: 'NULL = mensagem do cliente' },
+  },
+  sac_chamados_situacoes: {
+    d: 'sac', uso: 'LG', col: 3,
+    desc: 'Rótulos das situações dos chamados. 0 (Aberto) fica fixo no código; 1 e 2 têm nome padrão até serem renomeadas.',
+    quem: 'BackOffice (cadastro em /sac/situacoes)', onde: 'sac (situações, lista, detalhe)',
+    cols: ['id bigint pk r', 'nome longtext w', 'data_cadastro datetime w'],
+    notas: { id: 'AUTO_INCREMENT; novas começam em 3; 1 e 2 não podem ser excluídas', nome: 'até 60 caracteres, sem repetir' },
+  },
+  administradores: {
+    d: 'admin', uso: 'LG', col: 4,
+    desc: 'Equipe com acesso ao BackOffice.',
+    quem: 'BackOffice', onde: 'login, administradores',
+    cols: ['id bigint pk r', 'nome longtext w', 'email longtext w', 'celular longtext w', 'senha longtext w', 'data_cadastro datetime r'],
+    notas: { senha: 'hash bcrypt; texto puro legado vira hash no login', email: 'único (checado na aplicação)' },
+  },
+  administradores_acessos: {
+    d: 'admin', uso: 'LG', col: 4,
+    desc: 'Registro de cada login bem-sucedido.',
+    quem: 'BackOffice', onde: 'login, acessos, administradores (último acesso)',
+    cols: ['id bigint pk r', 'data_cadastro datetime w', 'administrador bigint fk:administradores w', 'ip longtext w'],
+    notas: { ip: 'IP real (trust proxy)' },
+  },
+  backoffice_sessoes: {
+    d: 'sessao', uso: 'LG', col: 4,
+    desc: 'Sessões de login do BackOffice. Criada e limpa automaticamente pelo express-mysql-session.',
+    quem: 'BackOffice (automático); excluída ao encerrar sessão', onde: 'toda requisição autenticada, sessoes',
+    cols: ['session_id varchar(128) pk w', 'expires int w', 'data mediumtext w'],
+    notas: { expires: 'timestamp Unix; expira em 8 h', data: 'JSON: admin, ip, navegador, inicio', session_id: 'nunca exibido (a tela usa trecho do SHA-256)' },
+  },
+};
+const COLUNAS = ['Contas e planos', 'Conta', 'Dados da conta', 'SAC', 'Administração'];
+
+function parseCol(s) {
+  const [nome, tipo, ...fl] = s.split(' ');
+  const o = { nome, tipo, pk: false, fk: null, r: false, w: false, x: false };
+  for (const f of fl) {
+    if (f === 'pk') o.pk = true;
+    else if (f.startsWith('fk:')) o.fk = f.slice(3);
+    else o[f] = true;
+  }
+  return o;
+}
+for (const [n, t] of Object.entries(TABELAS)) t.c = t.cols.map(parseCol);
+
+// Ligações: toda coluna fk:tabela vira uma linha. Tracejada quando o BackOffice não usa a coluna.
+const LIGACOES = [];
+for (const [n, t] of Object.entries(TABELAS))
+  for (const c of t.c) if (c.fk && TABELAS[c.fk]) LIGACOES.push({ de: n, col: c.nome, para: c.fk, usada: c.r || c.w });
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+const usoHtml = (u) => (u.includes('L') ? '<span class="L">L</span>' : '') + (u.includes('G') ? '<span class="G">G</span>' : '');
+
+/* ---------------- Diagrama ER ---------------- */
+const grade = document.getElementById('er-grade');
+const cols = COLUNAS.map((titulo) => {
+  const el = document.createElement('div');
+  el.className = 'er-col';
+  el.innerHTML = `<div class="er-col-titulo">${titulo}</div>`;
+  grade.appendChild(el);
+  return el;
+});
+for (const [n, t] of Object.entries(TABELAS)) {
+  const vis = t.c.filter((c) => !c.x || c.fk);
+  const extras = t.c.filter((c) => !vis.includes(c));
+  const card = document.createElement('div');
+  card.className = 'tab';
+  card.dataset.t = n;
+  card.dataset.d = t.d;
+  card.innerHTML =
+    `<div class="tab-cab"><b>${n}</b><span class="uso">${usoHtml(t.uso)}</span></div>` +
+    vis.map((c) => `<div class="col${c.w ? ' w' : ''}${!c.r && !c.w ? ' nao' : ''}" data-c="${c.nome}">
+        <span class="k ${c.pk ? 'pk' : c.fk ? 'fk' : ''}">${c.pk ? 'PK' : c.fk ? 'FK' : ''}</span>
+        <span class="nome" title="${c.nome}">${c.nome}</span><span class="tipo">${c.tipo.replace('longtext', 'text')}</span></div>`).join('') +
+    (extras.length ? `<div class="tab-extra">+ ${extras.length} coluna${extras.length > 1 ? 's' : ''} só do painel</div>` : '');
+  card.addEventListener('mouseenter', () => focar(n));
+  card.addEventListener('mouseleave', () => focar(null));
+  card.addEventListener('click', () => irPara(n));
+  cols[t.col].appendChild(card);
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.createElementNS(NS, 'svg');
+svg.setAttribute('class', 'ligacoes');
+svg.innerHTML = `<defs>
+  <marker id="mk-um" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  <marker id="mk-muitos" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6"><circle cx="5" cy="5" r="4" fill="context-stroke"/></marker>
+</defs>`;
+grade.prepend(svg);
+
+function desenhar() {
+  const base = grade.getBoundingClientRect();
+  svg.setAttribute('width', grade.scrollWidth);
+  svg.setAttribute('height', grade.scrollHeight);
+  svg.querySelectorAll('path.lig').forEach((p) => p.remove());
+  const rel = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top, cy: (r.top + r.bottom) / 2 - base.top }; };
+
+  // Quantas linhas chegam/saem de cada lado de cada card, para espalhar os pontos verticalmente quando chegam no mesmo id.
+  const chegadas = {};
+  for (const L of LIGACOES) {
+    const s = grade.querySelector(`.tab[data-t="${L.de}"]`), d = grade.querySelector(`.tab[data-t="${L.para}"]`);
+    const sl = s.querySelector(`[data-c="${L.col}"]`), dl = d.querySelector('[data-c="id"]') || d.querySelector('.col');
+    const S = rel(s), D = rel(d), a = rel(sl), b = rel(dl);
+    let x1, x2, c1, c2;
+    if (D.l > S.r) { x1 = S.r; x2 = D.l; const dx = Math.max(40, (x2 - x1) / 2); c1 = x1 + dx; c2 = x2 - dx; }
+    else if (D.r < S.l) { x1 = S.l; x2 = D.r; const dx = Math.max(40, (x1 - x2) / 2); c1 = x1 - dx; c2 = x2 + dx; }
+    else { x1 = S.l; x2 = D.l; const dx = 36 + Math.abs(a.cy - b.cy) * 0.06; c1 = x1 - dx; c2 = x2 - dx; } // mesma coluna: contorna pela esquerda
+    const chave = L.para + (x2 === D.l ? 'L' : 'R');
+    const n = (chegadas[chave] = (chegadas[chave] || 0) + 1);
+    const y2 = b.cy + ((n % 2 ? 1 : -1) * Math.floor(n / 2) * 3);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M${x1},${a.cy} C${c1},${a.cy} ${c2},${y2} ${x2},${y2}`);
+    p.setAttribute('class', 'lig' + (L.usada ? '' : ' tr'));
+    p.dataset.de = L.de; p.dataset.para = L.para;
+    p.style.setProperty('--dom', getComputedStyle(d).getPropertyValue('--dom'));
+    p.setAttribute('marker-start', 'url(#mk-muitos)');
+    p.setAttribute('marker-end', 'url(#mk-um)');
+    const tt = document.createElementNS(NS, 'title');
+    tt.textContent = `${L.de}.${L.col} → ${L.para}.id${L.usada ? '' : ' (só o painel usa)'}`;
+    p.appendChild(tt);
+    svg.appendChild(p);
+  }
+}
+function focar(n) {
+  grade.classList.toggle('foco', !!n);
+  const relacionadas = new Set(n ? [n] : []);
+  svg.querySelectorAll('path.lig').forEach((p) => {
+    const ativa = n && (p.dataset.de === n || p.dataset.para === n);
+    p.classList.toggle('ativa', !!ativa);
+    if (ativa) { relacionadas.add(p.dataset.de); relacionadas.add(p.dataset.para); svg.appendChild(p); }
+  });
+  grade.querySelectorAll('.tab').forEach((c) => {
+    c.classList.toggle('rel', relacionadas.has(c.dataset.t));
+    c.classList.toggle('sel', c.dataset.t === n);
+  });
+}
+new ResizeObserver(desenhar).observe(grade);
+document.fonts && document.fonts.ready.then(desenhar);
+
+/* ---------------- Fluxogramas (SVG gerado a partir de nós e arestas) ----------------
+   Nó: [id, tipo, x, y, largura, altura, linhas[], sql?]  tipo: ini · bo · pn · dec · err · ok
+   Aresta: [de, para, rótulo?, lado-saída?, lado-entrada?]  lados: t r b l (padrão: b → t)          */
+function fluxograma(alvo, largura, altura, nos, arestas) {
+  const N = {};
+  let h = `<svg class="fc" viewBox="0 0 ${largura} ${altura}" xmlns="${NS}">
+    <defs><marker id="pt-${alvo}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="seta-ponta" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
+  for (const [id, tipo, x, y, w, ht, linhas, sql] of nos) N[id] = { x, y, w, h: ht };
+  const ponto = (n, lado) => ({ t: [n.x + n.w / 2, n.y], b: [n.x + n.w / 2, n.y + n.h], l: [n.x, n.y + n.h / 2], r: [n.x + n.w, n.y + n.h / 2] }[lado]);
+  for (const [de, para, rot, ls = 'b', le = 't'] of arestas) {
+    const [x1, y1] = ponto(N[de], ls), [x2, y2] = ponto(N[para], le);
+    let d;
+    if ((ls === 'b' && le === 't') || (ls === 't' && le === 'b')) {
+      const my = (y1 + y2) / 2; d = `M${x1},${y1} V${my} H${x2} V${y2}`;
+    } else if ((ls === 'r' || ls === 'l') && (le === 'l' || le === 'r')) {
+      const mx = (x1 + x2) / 2; d = ls === le ? `M${x1},${y1} H${x1 + (ls === 'r' ? 24 : -24)} V${y2} H${x2}` : `M${x1},${y1} H${mx} V${y2} H${x2}`;
+    } else if (ls === 'r' || ls === 'l') d = `M${x1},${y1} H${x2} V${y2}`;
+    else d = `M${x1},${y1} V${y2} H${x2}`;
+    h += `<path class="ar" d="${d}" marker-end="url(#pt-${alvo})"/>`;
+    if (rot) {
+      const rx = ls === 'r' ? x1 + 8 : ls === 'l' ? x1 - 8 : x1 + 6, ry = ls === 'b' ? y1 + 14 : y1 - 6;
+      h += `<text class="rot" x="${rx}" y="${ry}" text-anchor="${ls === 'l' ? 'end' : 'start'}">${esc(rot)}</text>`;
+    }
+  }
+  for (const [id, tipo, x, y, w, ht, linhas, sql] of nos) {
+    const cx = x + w / 2, cy = y + ht / 2;
+    h += `<g class="no ${tipo}">`;
+    if (tipo === 'dec') h += `<polygon points="${cx},${y} ${x + w},${cy} ${cx},${y + ht} ${x},${cy}"/>`;
+    else h += `<rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="${tipo === 'ini' ? ht / 2 : 8}"/>`;
+    const todas = [...linhas.map((t) => [t, '']), ...(sql ? [[sql, 'sql']] : [])];
+    const y0 = cy - ((todas.length - 1) * 15) / 2 + 4;
+    todas.forEach(([t, cls], i) => { h += `<text ${cls ? `class="${cls}"` : ''} x="${cx}" y="${y0 + i * 15}" text-anchor="middle">${esc(t)}</text>`; });
+    h += '</g>';
+  }
+  document.getElementById(alvo).innerHTML = h + '</svg>';
+}
+
+fluxograma('fc-login', 640, 560, [
+  ['a', 'ini', 220, 10, 200, 36, ['Formulário /login']],
+  ['b', 'dec', 210, 70, 220, 70, ['10 erros em 15 min', 'para este IP?']],
+  ['bx', 'err', 470, 83, 150, 44, ['Bloqueado', '(429)']],
+  ['c', 'bo', 190, 165, 260, 50, ['Busca o administrador'], 'SELECT administradores WHERE email'],
+  ['d', 'dec', 210, 240, 220, 76, ['Senha confere?', '(bcrypt ou texto puro)']],
+  ['dx', 'err', 470, 256, 150, 44, ['Conta o erro', 'e volta ao form']],
+  ['e', 'dec', 30, 345, 190, 64, ['Era texto puro?']],
+  ['ex', 'bo', 10, 445, 230, 50, ['Converte para bcrypt'], 'UPDATE administradores.senha'],
+  ['f', 'bo', 300, 345, 300, 50, ['Registra o acesso com o IP'], 'INSERT administradores_acessos'],
+  ['g', 'bo', 300, 420, 300, 50, ['Regenera a sessão (8 h)'], 'backoffice_sessoes'],
+  ['h', 'ok', 350, 500, 200, 40, ['Entra em /dashboard']],
+], [
+  ['a', 'b'], ['b', 'bx', 'sim', 'r', 'l'], ['b', 'c', 'não'], ['c', 'd'],
+  ['d', 'dx', 'não', 'r', 'l'], ['d', 'e', 'sim', 'l', 't'], ['e', 'ex', 'sim'], ['e', 'f', 'não', 'r', 'l'], ['ex', 'f', '', 'r', 'l'],
+  ['f', 'g'], ['g', 'h'],
+]);
+
+fluxograma('fc-sac', 640, 560, [
+  ['a', 'pn', 170, 10, 300, 50, ['Usuário abre o chamado no painel'], 'INSERT sac_chamados (situacao NULL)'],
+  ['b', 'pn', 170, 85, 300, 50, ['Cliente escreve mensagens'], 'INSERT interacoes (administrador NULL)'],
+  ['c', 'bo', 170, 160, 300, 50, ['Equipe vê a fila em /sac'], 'SELECT sac_chamados + contas + usuarios'],
+  ['d', 'bo', 10, 245, 290, 50, ['Responde em /sac/:id'], 'INSERT interacoes (administrador = id)'],
+  ['e', 'bo', 340, 245, 290, 50, ['Muda a situação'], 'UPDATE situacao (códigos de /sac/situacoes)'],
+  ['f', 'dec', 220, 325, 200, 76, ['Situação = 2', '(fechado)?']],
+  ['g', 'pn', 10, 440, 290, 50, ['Cliente finaliza com nota 1–5'], 'UPDATE situacao = 2, nota'],
+  ['h', 'err', 340, 440, 290, 50, ['Fechado: não aceita resposta'], 'POST responder → 409'],
+  ['i', 'ok', 220, 515, 200, 36, ['Chamado encerrado']],
+], [
+  ['a', 'b'], ['b', 'c'], ['c', 'd'], ['c', 'e'], ['d', 'f'], ['e', 'f'],
+  ['f', 'g', 'não: conversa segue', 'l', 't'], ['f', 'h', 'sim', 'r', 't'], ['g', 'i', '', 'b', 'l'], ['h', 'i', '', 'b', 'r'],
+]);
+
+fluxograma('fc-conta', 640, 470, [
+  ['a', 'pn', 170, 10, 300, 50, ['Empresa se cadastra no painel'], 'INSERT contas + usuarios'],
+  ['b', 'pn', 170, 85, 300, 50, ['Conta recebe um plano'], 'contas.plano → contas_planos.id'],
+  ['c', 'pn', 10, 170, 290, 50, ['Painel aplica os limites'], 'usuarios, clientes, projetos, espaco (GB)'],
+  ['d', 'pn', 340, 170, 290, 50, ['Pagamentos registrados'], 'INSERT contas_pagamentos'],
+  ['e', 'bo', 10, 260, 290, 50, ['Equipe cria/edita planos'], 'INSERT/UPDATE contas_planos'],
+  ['f', 'bo', 340, 260, 290, 50, ['Equipe confere em /pagamentos'], 'SELECT contas_pagamentos (só leitura)'],
+  ['g', 'bo', 170, 345, 300, 50, ['Equipe troca plano/status em /contas/:id'], 'UPDATE contas SET plano, status'],
+  ['h', 'ok', 170, 415, 300, 44, ['Painel passa a usar o novo plano/status']],
+], [
+  ['a', 'b'], ['b', 'c'], ['b', 'd'], ['e', 'c', '', 't', 'b'], ['d', 'f'], ['f', 'g', '', 'b', 'r'], ['e', 'g', '', 'b', 'l'], ['g', 'h'],
+]);
+
+fluxograma('fc-modelos', 640, 470, [
+  ['a', 'ini', 220, 10, 200, 36, ['Equipe abre /paginas-modelos']],
+  ['b', 'bo', 170, 70, 300, 50, ['Lista agrupada por categoria'], 'SELECT … ORDER BY categoria, nome'],
+  ['c', 'dec', 220, 145, 200, 64, ['Nome e HTML', 'preenchidos?']],
+  ['cx', 'err', 470, 155, 150, 44, ['422: erro no campo', 'dentro do modal']],
+  ['d', 'bo', 10, 240, 290, 50, ['Cria ou edita no modal'], 'INSERT/UPDATE (conta = NULL)'],
+  ['e', 'bo', 340, 240, 290, 50, ['Exclui um modelo'], 'DELETE ferramenta_paginas_modelos'],
+  ['f', 'pn', 170, 325, 300, 50, ['Editor de páginas do painel lista os modelos'], 'SELECT ferramenta_paginas_modelos'],
+  ['g', 'ok', 170, 405, 300, 50, ['Conta cria a landing page', 'a partir do modelo']],
+], [
+  ['a', 'b'], ['b', 'c'], ['c', 'cx', 'não', 'r', 'l'], ['c', 'd', 'sim', 'l', 't'], ['b', 'e', '', 'r', 't'], ['d', 'f'], ['e', 'f'], ['f', 'g'],
+]);
+
+/* ---------------- Dicionário ---------------- */
+const dic = document.getElementById('dic');
+dic.innerHTML = Object.entries(TABELAS).map(([n, t]) => {
+  const extras = t.c.filter((c) => c.x).length;
+  const usoTxt = !t.uso ? 'não usada' : t.uso === 'L' ? 'só leitura' : 'lê e grava';
+  return `<article class="card dic-item" id="t-${n}" data-t="${n}" data-d="${t.d}">
+    <div class="dic-cab">
+      <h3>${n} <span class="uso">${usoHtml(t.uso)}</span></h3>
+      <p>${esc(t.desc)}</p>
+      <div class="meta"><span class="${t.uso.includes('G') ? 'g' : ''}">BackOffice: ${usoTxt}</span><span>Quem grava: ${esc(t.quem)}</span><span>Telas: ${esc(t.onde)}</span></div>
+    </div>
+    <table class="cols"><thead><tr><th>Coluna</th><th>Tipo</th><th>Observação</th></tr></thead><tbody>
+    ${t.c.map((c) => `<tr class="${c.x ? 'x' : ''}" data-c="${c.nome}">
+      <td>${c.nome}${c.pk ? '<span class="tag pk">PK</span>' : ''}${c.fk ? '<span class="tag fk">FK</span>' : ''}${c.w ? '<span class="tag w">grava</span>' : ''}</td>
+      <td class="t">${c.tipo}</td>
+      <td>${[c.fk ? `→ <a href="#t-${c.fk}">${c.fk}</a>.id` : '', (t.notas || {})[c.nome] ? esc(t.notas[c.nome]) : '', c.x ? 'só o painel usa' : ''].filter(Boolean).join(' · ')}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="dic-rodape">${t.c.length} colunas${extras ? ` · ${extras} só do painel (marque “mostrar também” para ver)` : ''}</div>
+  </article>`;
+}).join('');
+
+function irPara(n) {
+  const el = document.getElementById('t-' + n);
+  el.scrollIntoView({ block: 'start' });
+  el.classList.add('destaque');
+  setTimeout(() => el.classList.remove('destaque'), 1600);
+}
+document.getElementById('mostrarTodas').addEventListener('change', (e) => dic.classList.toggle('todas', e.target.checked));
+document.getElementById('busca').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  dic.querySelectorAll('.dic-item').forEach((art) => {
+    const t = art.dataset.t;
+    const casaTabela = t.includes(q);
+    let casaColuna = false;
+    art.querySelectorAll('tbody tr').forEach((tr) => {
+      const ok = q && tr.dataset.c.includes(q);
+      tr.style.background = ok ? 'hsl(var(--warning) / .12)' : '';
+      if (ok) { casaColuna = true; tr.style.display = 'table-row'; } else tr.style.display = '';
+    });
+    art.style.display = !q || casaTabela || casaColuna ? '' : 'none';
+  });
+});
+
+/* ---------------- Tema (mesma chave do sistema) ---------------- */
+const raiz = document.documentElement;
+if (localStorage.getItem('bo-tema') === 'escuro' || (!localStorage.getItem('bo-tema') && matchMedia('(prefers-color-scheme: dark)').matches)) raiz.classList.add('dark');
+document.getElementById('btnTema').addEventListener('click', () => {
+  raiz.classList.toggle('dark');
+  localStorage.setItem('bo-tema', raiz.classList.contains('dark') ? 'escuro' : 'claro');
+  desenhar();
+});
+</script>
+</body>
+</html>

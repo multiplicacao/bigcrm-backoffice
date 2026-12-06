@@ -1,0 +1,122 @@
+<%- include('../partials/header') %>
+<div x-data="planosTela()">
+<%- include('../partials/page-header', {
+  titulo: 'Planos',
+  subtitulo: 'Planos contratáveis e seus limites',
+  acoes: '<button type="button" class="btn btn-primary" @click="abrir()">' + include('../partials/icone', { nome: 'plus' }) + ' Novo plano</button>'
+}) %>
+
+  <template x-if="!planos.length">
+    <div class="card"><%- include('../partials/estado-vazio', { mensagem: 'Nenhum plano cadastrado.', icone: 'package' }) %></div>
+  </template>
+
+  <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <template x-for="p in planos" :key="p.id">
+      <div class="card flex flex-col">
+        <div class="card-header">
+          <h2 class="card-title" x-text="p.nome"></h2>
+          <button type="button" class="btn btn-ghost btn-icon" @click="abrir(p)" :aria-label="'Editar ' + p.nome">
+            <%- include('../partials/icone', { nome: 'pencil' }) %>
+          </button>
+        </div>
+        <div class="card-body flex-1 space-y-4">
+          <p class="text-3xl font-bold"><span x-text="fmt.moeda(p.valor)"></span><span class="text-sm font-normal text-muted-foreground">/mês</span></p>
+          <p class="text-sm text-muted-foreground" x-show="p.descricao" x-text="p.descricao"></p>
+          <ul class="space-y-1 text-sm">
+            <li><span class="font-medium" x-text="p.usuarios"></span> usuários</li>
+            <li><span class="font-medium" x-text="p.clientes"></span> clientes</li>
+            <li><span class="font-medium" x-text="p.projetos"></span> projetos</li>
+            <li><span class="font-medium" x-text="p.espaco"></span> GB de espaço</li>
+          </ul>
+        </div>
+        <div class="border-t px-6 py-3 text-xs text-muted-foreground"><span x-text="p.contas"></span> conta(s) neste plano</div>
+      </div>
+    </template>
+  </div>
+
+  <%# Modal de criar/editar plano (POST /planos · PUT /planos/:id) %>
+  <div x-show="aberto" x-cloak class="modal-overlay" x-transition.opacity @keydown.escape.window="fechar()">
+    <div class="modal-painel" @click.outside="fechar()" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-plano"
+         x-show="aberto"
+         x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95">
+      <form @submit.prevent="salvar()" class="flex min-h-0 flex-col">
+        <div class="modal-cabecalho">
+          <h2 id="titulo-modal-plano" class="text-lg font-semibold" x-text="editandoId ? 'Editar plano' : 'Novo plano'"></h2>
+          <button type="button" class="btn btn-ghost btn-icon" @click="fechar()" aria-label="Fechar"><%- include('../partials/icone', { nome: 'x' }) %></button>
+        </div>
+        <div class="modal-corpo">
+          <p x-show="erroGeral" x-text="erroGeral" class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"></p>
+          <div class="space-y-2">
+            <label class="label" for="plano-nome">Nome</label>
+            <input id="plano-nome" x-model="form.nome" class="input" :class="erros.nome && 'input-erro'" maxlength="100">
+            <p class="campo-erro" x-show="erros.nome" x-text="erros.nome"></p>
+          </div>
+          <div class="space-y-2">
+            <label class="label" for="plano-descricao">Descrição</label>
+            <textarea id="plano-descricao" x-model="form.descricao" class="input" rows="2"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <% [['valor', 'Valor (R$)', '0.01'], ['usuarios', 'Usuários', '1'], ['clientes', 'Clientes', '1'], ['projetos', 'Projetos', '1'], ['espaco', 'Espaço (GB)', '1']].forEach(function (c) { %>
+              <div class="space-y-2">
+                <label class="label" for="plano-<%= c[0] %>"><%= c[1] %></label>
+                <input id="plano-<%= c[0] %>" type="number" min="0" step="<%= c[2] %>" x-model="form.<%= c[0] %>" class="input" :class="erros.<%= c[0] %> && 'input-erro'">
+                <p class="campo-erro" x-show="erros.<%= c[0] %>" x-text="erros.<%= c[0] %>"></p>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+        <div class="modal-rodape">
+          <button type="button" class="btn btn-outline" @click="fechar()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" :disabled="salvando" x-text="salvando ? 'Salvando...' : 'Salvar'"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  function planosTela() {
+    const vazio = () => ({ nome: '', descricao: '', valor: '', usuarios: '', clientes: '', projetos: '', espaco: '' });
+    return {
+      planos: <%- jsonSeguro(planos) %>,
+      aberto: false,
+      salvando: false,
+      editandoId: null,
+      form: vazio(),
+      erros: {},
+      erroGeral: '',
+      abrir(p) {
+        this.editandoId = p ? p.id : null;
+        this.form = p
+          ? { nome: p.nome || '', descricao: p.descricao || '', valor: p.valor, usuarios: p.usuarios, clientes: p.clientes, projetos: p.projetos, espaco: p.espaco }
+          : vazio();
+        this.erros = {};
+        this.erroGeral = '';
+        this.aberto = true;
+      },
+      fechar() { if (!this.salvando) this.aberto = false; },
+      async salvar() {
+        this.salvando = true;
+        this.erros = {};
+        this.erroGeral = '';
+        const url = this.editandoId ? `/planos/${this.editandoId}` : '/planos';
+        const r = await api(url, { method: this.editandoId ? 'PUT' : 'POST', body: this.form });
+        this.salvando = false;
+        if (!r.ok) {
+          this.erros = r.dados.erros || {};
+          this.erroGeral = r.dados.erros ? '' : (r.dados.erro || 'Não foi possível salvar.');
+          return;
+        }
+        const plano = r.dados.plano;
+        const i = this.planos.findIndex((x) => x.id === plano.id);
+        if (i >= 0) this.planos.splice(i, 1, plano);
+        else this.planos.push(plano);
+        this.planos.sort((a, b) => Number(a.valor) - Number(b.valor) || a.id - b.id);
+        this.aberto = false;
+        Alpine.store('toast').ok(this.editandoId ? 'Plano atualizado.' : 'Plano criado.');
+      },
+    };
+  }
+</script>
+<%- include('../partials/footer') %>

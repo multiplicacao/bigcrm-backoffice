@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: 'Projetos', subtitulo: 'Projetos de todas as contas (só consulta).' }) %>
+
+<div class="card">
+  <form method="get" action="/projetos" class="flex flex-wrap items-end gap-3 p-6 pb-4">
+    <div class="relative min-w-[220px] flex-1 sm:max-w-sm">
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"><%- include('../partials/icone', { nome: 'search' }) %></span>
+      <input type="search" name="q" value="<%= filtros.q %>" class="input pl-9" placeholder="Nome ou ID do projeto..." aria-label="Buscar">
+    </div>
+    <select name="conta" class="input w-auto max-w-[220px]" aria-label="Conta">
+      <option value="">Todas as contas</option>
+      <% contas.forEach(function (c) { %><option value="<%= c.id %>" <%= filtros.conta === c.id ? 'selected' : '' %>><%= c.nome %></option><% }); %>
+    </select>
+    <select name="status" class="input w-auto" aria-label="Status">
+      <option value="">Todos os status</option>
+      <% opcoesStatus.forEach(function (s) { %><option value="<%= s.id %>" <%= filtros.status === s.id ? 'selected' : '' %>><%= s.nome %></option><% }); %>
+    </select>
+    <button type="submit" class="btn btn-outline">Filtrar</button>
+    <% if (filtros.q || filtros.conta || filtros.status !== null) { %><a href="/projetos" class="btn btn-ghost">Limpar</a><% } %>
+  </form>
+
+  <% if (!projetos.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhum projeto encontrado.', icone: 'folder' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Projeto</th><th>Conta</th><th>Cliente</th><th>Previsão</th><th>Tarefas</th><th>Status</th></tr></thead>
+        <tbody>
+          <% projetos.forEach(function (p) { var tot = Number(p.tarefas_total) || 0, feitas = Number(p.tarefas_feitas) || 0; %>
+            <tr class="linha-link" onclick="location.href='/projetos/<%= p.id %>'">
+              <td class="font-medium"><a href="/projetos/<%= p.id %>"><%= p.nome || ('#' + p.id) %></a></td>
+              <td><%= p.conta_nome || ('#' + p.conta) %></td>
+              <td class="text-muted-foreground"><%= p.cliente_nome || '—' %></td>
+              <td class="text-muted-foreground"><%= data(p.data_prevista) %></td>
+              <td>
+                <% if (tot) { %>
+                  <div class="flex items-center gap-2">
+                    <div class="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary" style="width: <%= Math.round(feitas / tot * 100) %>%"></div></div>
+                    <span class="text-xs text-muted-foreground"><%= feitas %>/<%= tot %></span>
+                  </div>
+                <% } else { %><span class="text-muted-foreground">—</span><% } %>
+              </td>
+              <td><span class="badge <%= p.st.badge %>"><%= p.st.nome %></span></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+  <%- include('../partials/paginacao', { paginacao: paginacao, base: '/projetos', filtros: filtros }) %>
+</div>
+<%- include('../partials/footer') %>

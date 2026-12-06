@@ -1,0 +1,75 @@
+<%- include('../partials/header') %>
+<div x-data="sessoesTela()">
+<%- include('../partials/page-header', { titulo: 'Sessões ativas', subtitulo: 'Logins no BackOffice que ainda não expiraram (duram 8 horas). Encerre uma sessão para forçar novo login naquele navegador.' }) %>
+
+  <div class="card">
+    <template x-if="!sessoes.length">
+      <div><%- include('../partials/estado-vazio', { mensagem: 'Nenhuma sessão ativa.', icone: 'monitor' }) %></div>
+    </template>
+    <div class="overflow-x-auto" x-show="sessoes.length">
+      <table class="tabela">
+        <thead><tr><th>Administrador</th><th>Navegador</th><th>IP</th><th>Entrou em</th><th>Expira em</th><th class="w-32 text-right">Ação</th></tr></thead>
+        <tbody>
+          <template x-for="s in sessoes" :key="s.ref">
+            <tr>
+              <td>
+                <p class="font-medium"><span x-text="s.admin.nome"></span> <span x-show="s.atual" class="badge badge-success ml-1">Você, agora</span></p>
+                <p class="text-xs text-muted-foreground" x-text="s.admin.email"></p>
+              </td>
+              <td :title="s.navegadorCompleto" x-text="s.navegador"></td>
+              <td class="font-mono text-xs" x-text="s.ip || '—'"></td>
+              <td class="text-muted-foreground" x-text="s.inicio ? fmt.dataHora(s.inicio) : 'Antes do registro de início'"></td>
+              <td class="text-muted-foreground" x-text="fmt.dataHora(s.expira)"></td>
+              <td class="text-right">
+                <button type="button" class="btn btn-outline btn-sm hover:text-destructive" x-show="!s.atual" @click="encerrando = s">
+                  <%- include('../partials/icone', { nome: 'power', classe: 'h-4 w-4' }) %> Encerrar
+                </button>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <%# Confirmação (DELETE /sessoes/:ref) %>
+  <div x-show="encerrando" x-cloak class="modal-overlay" x-transition.opacity @keydown.escape.window="encerrando = null">
+    <div class="modal-painel max-w-md" @click.outside="encerrando = null" role="alertdialog" aria-modal="true"
+         x-show="encerrando"
+         x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95">
+      <div class="modal-cabecalho"><h2 class="text-lg font-semibold">Encerrar sessão</h2></div>
+      <div class="modal-corpo">
+        <p class="text-sm text-muted-foreground">
+          <span class="font-medium text-foreground" x-text="encerrando && encerrando.admin.nome"></span> será desconectado do navegador
+          <span x-text="encerrando && encerrando.navegador"></span> e precisará entrar de novo. Para impedir o acesso de vez, troque também a senha em Administradores.
+        </p>
+      </div>
+      <div class="modal-rodape">
+        <button type="button" class="btn btn-outline" @click="encerrando = null">Cancelar</button>
+        <button type="button" class="btn btn-destructive" :disabled="enviando" @click="encerrar()">Encerrar sessão</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function sessoesTela() {
+    return {
+      sessoes: <%- jsonSeguro(sessoes) %>,
+      encerrando: null,
+      enviando: false,
+      async encerrar() {
+        this.enviando = true;
+        const ref = this.encerrando.ref;
+        const r = await api(`/sessoes/${ref}`, { method: 'DELETE' });
+        this.enviando = false;
+        this.encerrando = null;
+        if (!r.ok) return Alpine.store('toast').erro(r.dados.erro || 'Não foi possível encerrar.');
+        this.sessoes = this.sessoes.filter((s) => s.ref !== ref);
+        Alpine.store('toast').ok('Sessão encerrada.');
+      },
+    };
+  }
+</script>
+<%- include('../partials/footer') %>

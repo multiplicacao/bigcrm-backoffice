@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= titulo %> · Big CRM BackOffice</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" as="image" href="/img/login-hero.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+  <%# Tela de login do bigcrm-painel (foto do hero da landing, auroras, grade de pontos, fluxo de leads
+      e card com borda viva), com as cores vindas dos tokens. Animações abaixo são só desta tela. %>
+  <style>
+    @keyframes login-sobe { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    .login-sobe { opacity: 0; animation: login-sobe .8s cubic-bezier(.16,1,.3,1) forwards; }
+
+    @keyframes login-kenburns {
+      from { transform: scale(1.04) translate3d(0, 0, 0); }
+      to   { transform: scale(1.14) translate3d(-1.5%, -1%, 0); }
+    }
+    .login-foto { animation: login-kenburns 32s ease-in-out infinite alternate; will-change: transform; }
+    .login-veu-a { background: linear-gradient(to bottom right, hsl(var(--navy) / .85), hsl(var(--navy) / .7), hsl(var(--primary) / .55)); }
+    .login-veu-b { background: linear-gradient(to right, hsl(var(--navy) / .7), transparent, transparent); }
+
+    @keyframes login-aurora-a { 0%, 100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(8vw,6vh,0) scale(1.15); } }
+    @keyframes login-aurora-b { 0%, 100% { transform: translate3d(0,0,0) scale(1.1); } 50% { transform: translate3d(-6vw,-8vh,0) scale(.9); } }
+    .login-aurora-a {
+      background: radial-gradient(closest-side, hsl(var(--primary) / .32), hsl(var(--primary) / .12) 55%, transparent);
+      animation: login-aurora-a 22s ease-in-out infinite; will-change: transform;
+    }
+    .login-aurora-b {
+      background: radial-gradient(closest-side, hsl(var(--mint) / .13), hsl(var(--mint) / .05) 55%, transparent);
+      animation: login-aurora-b 26s ease-in-out infinite; will-change: transform;
+    }
+
+    @keyframes login-gira { to { transform: translate(-50%, -50%) rotate(360deg); } }
+    .login-anel {
+      position: relative; isolation: isolate; overflow: hidden; border-radius: 1.25rem; padding: 1px;
+      box-shadow: 0 0 46px -8px hsl(var(--mint) / .38), 0 24px 60px -20px rgba(0,0,0,.5);
+    }
+    .login-anel::before {
+      content: ''; position: absolute; left: 50%; top: 50%; z-index: -1; width: 200%; aspect-ratio: 1;
+      background: conic-gradient(hsl(var(--mint) / 0) 0deg, hsl(var(--mint) / .95) 70deg, hsl(var(--primary) / .35) 130deg,
+        hsl(var(--mint) / 0) 200deg, hsl(var(--mint) / 0) 360deg);
+      transform: translate(-50%, -50%); animation: login-gira 7s linear infinite; will-change: transform;
+    }
+
+    @keyframes login-treme {
+      10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); }
+      30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); }
+    }
+    .login-treme { animation: login-treme .5s cubic-bezier(.36,.07,.19,.97) both; }
+
+    .login-grade {
+      background-image: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1px);
+      background-size: 28px 28px;
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 30% 50%, #000 30%, transparent 75%);
+              mask-image: radial-gradient(ellipse 80% 70% at 30% 50%, #000 30%, transparent 75%);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .login-sobe { animation: none; opacity: 1; }
+      .login-foto, .login-aurora-a, .login-aurora-b, .login-anel::before, .login-treme { animation: none; }
+    }
+  </style>
+</head>
+<body class="h-full bg-navy text-foreground antialiased">
+  <div id="login-palco" class="relative min-h-screen overflow-hidden">
+
+    <div aria-hidden="true" class="absolute inset-0 overflow-hidden">
+      <div class="login-foto absolute inset-0 bg-cover bg-center" style="background-image: url('/img/login-hero.webp');"></div>
+      <div class="login-veu-a absolute inset-0"></div>
+      <div class="login-veu-b absolute inset-0"></div>
+      <div class="login-aurora-a absolute -left-[20vw] -top-[30vh] h-[80vw] max-h-[1100px] w-[80vw] max-w-[1100px] rounded-full"></div>
+      <div class="login-aurora-b absolute -bottom-[35vh] right-0 h-[70vw] max-h-[950px] w-[70vw] max-w-[950px] rounded-full"></div>
+      <div class="login-grade absolute inset-0"></div>
+      <canvas id="login-fluxo" class="absolute inset-0 h-full w-full"></canvas>
+    </div>
+
+    <header class="login-sobe relative z-10 mx-auto flex h-16 max-w-[1240px] items-center justify-between px-6">
+      <div class="flex items-center gap-2">
+        <div class="flex h-8 w-8 items-center justify-center rounded-md border border-white/20 bg-white/10 text-mint">
+          <%- include('../partials/icone', { nome: 'rocket', classe: 'h-[18px] w-[18px]' }) %>
+        </div>
+        <span class="text-[17px] font-semibold tracking-tight text-white">Big CRM <span class="font-normal text-white/60">BackOffice</span></span>
+      </div>
+      <span class="hidden items-center gap-1.5 text-[14px] text-white/70 sm:inline-flex">
+        <%- include('../partials/icone', { nome: 'shield', classe: 'h-4 w-4' }) %>
+        Acesso restrito à equipe
+      </span>
+    </header>
+
+    <main class="relative z-10 mx-auto grid max-w-[1240px] items-center gap-14 px-6 pb-16 pt-6 lg:min-h-[calc(100vh-4rem-3.5rem)] lg:grid-cols-[1fr_440px] lg:py-0 xl:gap-24">
+
+      <section class="hidden lg:block">
+        <div class="login-sobe mb-6 inline-flex h-7 items-center gap-2 rounded-full border border-white/25 bg-navy/45 px-3 text-[12px] text-white/90" style="animation-delay: .05s">
+          <%- include('../partials/icone', { nome: 'sparkles', classe: 'h-3.5 w-3.5 text-mint' }) %>
+          Painel administrativo do Big CRM
+        </div>
+        <h1 class="login-sobe text-[52px] font-bold leading-[1.05] tracking-[-0.02em] text-white drop-shadow-[0_2px_20px_rgba(0,0,0,0.35)] xl:text-[58px]" style="animation-delay: .12s">
+          <span class="text-mint">Todas as contas</span><br>
+          num só lugar
+        </h1>
+        <p class="login-sobe mt-6 max-w-xl text-[18px] leading-[1.6] text-white/85" style="animation-delay: .2s">
+          Planos, pagamentos, chamados e os dados de cada empresa cliente. Entre para cuidar da operação do Big CRM.
+        </p>
+        <div class="login-sobe mt-7 flex flex-wrap gap-x-6 gap-y-3 text-[14px] text-white/85" style="animation-delay: .28s">
+          <% ['Contas e planos', 'SAC das contas', 'Modelos de páginas'].forEach(function (item) { %>
+            <div class="flex items-center gap-2">
+              <%- include('../partials/icone', { nome: 'check-circle', classe: 'h-4 w-4 text-mint' }) %>
+              <span><%= item %></span>
+            </div>
+          <% }) %>
+        </div>
+
+        <%
+          var eventos = [
+            { icone: 'building-2', titulo: 'Nova conta cadastrada', detalhe: 'Cadastro pelo painel' },
+            { icone: 'headphones', titulo: 'Chamado aberto no SAC', detalhe: 'Aguardando resposta da equipe' },
+            { icone: 'card', titulo: 'Pagamento registrado', detalhe: 'Mensalidade do plano' },
+            { icone: 'layout', titulo: 'Modelo de página publicado', detalhe: 'Disponível no editor das contas' },
+            { icone: 'award', titulo: 'Chamado encerrado', detalhe: 'Cliente avaliou com nota 5' },
+          ];
+        %>
+        <div x-data="tickerLogin(<%= eventos.length %>)"
+             class="login-sobe mt-12 w-full max-w-[400px] rounded-xl border border-white/15 bg-navy-deep/70 p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)]"
+             style="animation-delay: .4s">
+          <div class="mb-3 flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">O Big CRM em movimento</p>
+            <span class="relative flex h-2 w-2">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-75 motion-reduce:animate-none"></span>
+              <span class="relative inline-flex h-2 w-2 rounded-full bg-mint"></span>
+            </span>
+          </div>
+          <div class="grid h-11">
+            <% eventos.forEach(function (ev, idx) { %>
+              <div x-show="i === <%= idx %>" <% if (idx > 0) { %>x-cloak<% } %>
+                   x-transition:enter="transition ease-out duration-500" x-transition:enter-start="opacity-0 translate-y-3" x-transition:enter-end="opacity-100 translate-y-0"
+                   x-transition:leave="transition ease-in duration-300" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-3"
+                   class="flex items-center gap-3 [grid-area:1/1]">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-mint/25 bg-primary/30 text-mint">
+                  <%- include('../partials/icone', { nome: ev.icone, classe: 'h-5 w-5' }) %>
+                </div>
+                <div class="min-w-0">
+                  <p class="truncate text-[14px] font-medium text-white"><%= ev.titulo %></p>
+                  <p class="truncate text-[13px] text-white/60"><%= ev.detalhe %></p>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto w-full max-w-[440px] lg:mx-0">
+        <div class="login-sobe mb-8 text-center lg:hidden" style="animation-delay: .05s">
+          <h1 class="text-[34px] font-bold leading-[1.1] tracking-[-0.02em] text-white drop-shadow-[0_2px_20px_rgba(0,0,0,0.35)]">
+            <span class="text-mint">Todas as contas</span><br>num só lugar
+          </h1>
+        </div>
+
+        <div id="login-card-entrada" class="login-sobe" style="animation-delay: .18s">
+          <div class="login-anel">
+            <%# Card sempre claro: a tela de login não aplica o tema escuro salvo (como no painel). %>
+            <div id="login-card" class="rounded-[calc(1.25rem-1px)] bg-white p-7 sm:p-9">
+              <p class="mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-primary">BackOffice</p>
+              <h2 class="text-[28px] font-semibold leading-[1.15] tracking-[-0.01em] text-navy">Bem-vindo de volta</h2>
+              <p class="mt-2 text-[15px] leading-[1.6] text-muted-foreground">Entre com seu acesso de administrador.</p>
+
+              <% if (erro) { %>
+                <div role="alert" class="login-treme mt-6 flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-[14px] text-destructive">
+                  <%- include('../partials/icone', { nome: 'alert-circle', classe: 'mt-px h-[18px] w-[18px] shrink-0' }) %>
+                  <span><%= erro %></span>
+                </div>
+              <% } %>
+
+              <form method="post" action="/login" x-data="{ mostrar: false, enviando: false }" @submit="enviando = true" class="mt-7 space-y-5">
+                <div>
+                  <label class="mb-1.5 block text-[13px] font-medium text-navy" for="email">Email</label>
+                  <div class="relative">
+                    <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/70">
+                      <%- include('../partials/icone', { nome: 'mail', classe: 'h-[18px] w-[18px]' }) %>
+                    </span>
+                    <input type="email" id="email" name="email" required autofocus autocomplete="username"
+                      value="<%= email %>" placeholder="voce@bigcrm.app.br"
+                      class="h-12 w-full rounded-lg border border-border bg-white pl-11 pr-3.5 text-[15px] text-foreground transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/50 hover:border-primary/40 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="mb-1.5 block text-[13px] font-medium text-navy" for="senha">Senha</label>
+                  <div class="relative">
+                    <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/70">
+                      <%- include('../partials/icone', { nome: 'lock', classe: 'h-[18px] w-[18px]' }) %>
+                    </span>
+                    <input :type="mostrar ? 'text' : 'password'" type="password" id="senha" name="senha" required autocomplete="current-password"
+                      placeholder="••••••••"
+                      class="h-12 w-full rounded-lg border border-border bg-white pl-11 pr-12 text-[15px] text-foreground transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/50 hover:border-primary/40 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+                    <button type="button" @click="mostrar = !mostrar" :aria-label="mostrar ? 'Ocultar senha' : 'Mostrar senha'"
+                      class="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-200 hover:bg-secondary hover:text-navy">
+                      <span x-show="!mostrar"><%- include('../partials/icone', { nome: 'eye', classe: 'h-[18px] w-[18px]' }) %></span>
+                      <span x-show="mostrar" x-cloak><%- include('../partials/icone', { nome: 'eye-off', classe: 'h-[18px] w-[18px]' }) %></span>
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" :disabled="enviando"
+                  class="btn-brilho group inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 text-[15px] font-medium text-primary-foreground shadow-glow transition-colors duration-200 hover:bg-primary/90 disabled:cursor-wait disabled:opacity-80">
+                  <span x-show="!enviando" class="inline-flex items-center gap-2">
+                    Entrar no BackOffice
+                    <%- include('../partials/icone', { nome: 'arrow-right', classe: 'h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-1' }) %>
+                  </span>
+                  <span x-show="enviando" x-cloak class="inline-flex items-center gap-2">
+                    <%- include('../partials/icone', { nome: 'loader-2', classe: 'h-[18px] w-[18px] animate-spin' }) %>
+                    Entrando...
+                  </span>
+                </button>
+              </form>
+
+              <div class="mt-7 border-t border-border pt-6 text-center text-[14px] text-muted-foreground">
+                Esqueceu a senha? Peça a outro administrador para redefinir em <span class="font-medium text-navy">Administradores</span>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="relative z-10 mx-auto flex h-14 max-w-[1240px] items-center justify-center px-6 text-[12px] text-white/45 lg:justify-start">
+      © <%= new Date().getFullYear() %> Big CRM. Uso interno.
+    </footer>
+  </div>
+
+  <script src="/js/fluxo-leads.js"></script>
+  <script>
+    function tickerLogin(total) {
+      return {
+        i: 0,
+        init() {
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          setInterval(() => { this.i = (this.i + 1) % total; }, 3200);
+        },
+      };
+    }
+    const fluxo = iniciarFluxoLeads({
+      palco: document.getElementById('login-palco'),
+      canvas: document.getElementById('login-fluxo'),
+      alvo: document.getElementById('login-card'),
+      cor: 'hsl(var(--mint))',
+    });
+    // o card sobe 18px na entrada: remede quando ele chega na posição final
+    document.getElementById('login-card-entrada').addEventListener('animationend', () => fluxo && fluxo.remedir());
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# ------------------------------------------------------------
+# docs/ — VERSIONADA no git, mas NÃO vai para o servidor web.
+# Não adicione docs/ aqui. A exclusão do deploy está no .dockerignore
+# (o Easy Panel builda a imagem pelo Dockerfile).
+# ------------------------------------------------------------
+!docs/
+
+# Dependências
+node_modules/
+
+# Ambiente (variáveis reais ficam no Easy Panel)
+.env
+.env.*
+!.env.example
+
+# CSS gerado pelo Tailwind (build:css / Dockerfile). Nunca editar nem commitar.
+public/css/style.css
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema / editor
+.DS_Store
+Thumbs.db

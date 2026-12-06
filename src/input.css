@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base: só o que o Tailwind não cobre. Os valores vêm de public/css/tokens.css. */
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+  [x-cloak] { display: none !important; }
+}
+
+/* Componentes reutilizáveis (padrão shadcn). Os estados hover/focus-visible/active/disabled
+   ficam definidos AQUI, uma vez só — as views usam as classes, nunca recriam os estados. */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md h-10 px-4 text-sm font-medium
+      transition-colors duration-150
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
+      disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-sm { @apply h-9 px-3; }
+  .btn-icon { @apply h-9 w-9 px-0; }
+  .btn-primary { @apply bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80; }
+  .btn-outline { @apply border border-input bg-card hover:bg-muted active:bg-muted/80; }
+  .btn-ghost { @apply text-muted-foreground hover:bg-muted hover:text-foreground active:bg-muted/80; }
+  .btn-destructive { @apply bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80; }
+
+  .input {
+    @apply flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm
+      placeholder:text-muted-foreground
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  textarea.input { @apply h-auto min-h-[80px]; }
+  .input-erro { @apply border-destructive focus-visible:ring-destructive; }
+  .label { @apply text-sm font-medium leading-none; }
+  .campo-erro { @apply text-xs text-destructive; }
+
+  .card { @apply rounded-lg border bg-card text-card-foreground shadow-card; }
+  .card-header { @apply flex items-center justify-between gap-4 p-6 pb-4; }
+  .card-title { @apply text-base font-semibold; }
+  .card-body { @apply p-6 pt-0; }
+
+  .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+  .badge-success { @apply bg-success/10 text-success; }
+  .badge-warning { @apply bg-warning/10 text-warning; }
+  .badge-info { @apply bg-info/10 text-info; }
+  .badge-danger { @apply bg-destructive/10 text-destructive; }
+  .badge-muted { @apply bg-muted text-muted-foreground; }
+
+  .tabela { @apply w-full text-sm; }
+  .tabela th { @apply px-4 py-3 text-left font-medium text-muted-foreground border-b; }
+  .tabela td { @apply px-4 py-3 border-b; }
+  .tabela tbody tr:last-child td { @apply border-b-0; }
+  .linha-link { @apply cursor-pointer transition-colors hover:bg-muted/50; }
+
+  /* Modais (o HTML de cada um fica na view do módulo; aqui só a casca visual).
+     Transição sempre via Alpine: overlay x-transition.opacity, painel com as classes modal-entrar/sair. */
+  .modal-overlay { @apply fixed inset-0 z-50 flex items-center justify-center bg-navy-deep/60 p-4; }
+  .modal-painel { @apply flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border bg-card text-card-foreground shadow-modal; }
+  .modal-cabecalho { @apply flex items-center justify-between border-b px-6 py-4; }
+  .modal-corpo { @apply flex-1 space-y-4 overflow-y-auto px-6 py-5; }
+  .modal-rodape { @apply flex justify-end gap-2 border-t px-6 py-4; }
+
+  /* Botões do topo (mesmo formato do bigcrm-painel: 36px, raio 10px). */
+  .btn-topo { @apply relative flex h-9 w-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground; }
+
+  /* Itens da sidebar navy. */
+  .nav-item { @apply relative flex items-center gap-3 rounded-[9px] px-3 py-2 text-sm font-medium transition-colors duration-200; }
+  .nav-item-off { @apply text-white/70 hover:bg-white/[0.06] hover:text-white; }
+  .nav-item-on { @apply bg-gradient-to-r from-mint/15 to-mint/[0.03] text-white; }
+  .nav-grupo { @apply px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40; }
+
+  /* Avatar com iniciais (gradiente teal → mint, como no painel). */
+  .avatar { @apply flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-mint font-bold text-navy; }
+}
+
+/* ============================================================================================
+   Efeitos do visual do bigcrm-painel (redesign 2026-10), copiados de lá com os tokens daqui:
+   --tema_cor_principal_1 do painel = hsl(var(--primary)); --tema_cor_claro = hsl(var(--mint)).
+   ============================================================================================ */
+
+::selection { background: hsl(var(--primary) / 0.22); }
+
+/* Barras de rolagem na cor principal: trilho quase invisível, polegar arredondado com respiro. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: hsl(var(--primary) / 0.06); border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: hsl(var(--primary) / 0.55); border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary)); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: hsl(var(--primary) / 0.55) transparent; }
+}
+
+/* Sidebar navy: brilho da cor principal no pé do menu e barra de rolagem fina e clara. */
+.sidebar-navy {
+  background-image: radial-gradient(ellipse 140% 300px at 50% calc(100% + 60px),
+    hsl(var(--primary) / 0.32) 0%, hsl(var(--primary) / 0.14) 45%, transparent 75%);
+  background-attachment: scroll;
+  background-repeat: no-repeat;
+}
+.sidebar-navy::-webkit-scrollbar { width: 6px; }
+.sidebar-navy::-webkit-scrollbar-track { background: transparent; }
+.sidebar-navy::-webkit-scrollbar-thumb { background: hsl(var(--mint) / 0.35); border: 2px solid transparent; background-clip: padding-box; }
+
+/* Item ativo do menu: barra de luz na borda esquerda. */
+.nav-ativo::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: hsl(var(--mint));
+  box-shadow: 0 0 12px hsl(var(--mint));
+}
+
+/* Faixa hero do topo das páginas (views/partials/page-header.ejs). */
+.page-hero {
+  background:
+    radial-gradient(circle at 92% 0%, hsl(var(--primary) / 0.35), transparent 55%),
+    linear-gradient(120deg, hsl(var(--navy)) 0%, hsl(var(--navy)) 50%, color-mix(in srgb, hsl(var(--primary)) 24%, hsl(var(--navy))) 100%);
+  box-shadow: var(--shadow-hero);
+}
+.page-hero-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 120% at 20% 50%, #000 20%, transparent 75%);
+          mask-image: radial-gradient(ellipse 60% 120% at 20% 50%, #000 20%, transparent 75%);
+}
+@keyframes hero-deriva {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(-60px, 30px, 0) scale(1.15); }
+}
+.page-hero-aurora {
+  background: radial-gradient(closest-side, hsl(var(--mint) / 0.22), transparent);
+  animation: hero-deriva 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Ações dentro da faixa navy viram "vidro" (os botões são os mesmos .btn-* do resto do sistema). */
+.page-hero .btn-outline,
+.page-hero .btn-ghost { background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.28); color: rgba(255, 255, 255, 0.9); }
+.page-hero .btn-outline:hover,
+.page-hero .btn-ghost:hover { background-color: rgba(255, 255, 255, 0.16); color: #fff; }
+.page-hero .btn-primary {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 10px 30px -10px hsl(var(--mint) / 0.7);
+  font-weight: 600;
+}
+.page-hero .input { background-color: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); color: #fff; }
+.page-hero .input::placeholder { color: rgba(255, 255, 255, 0.55); }
+.page-hero select.input option { color: hsl(var(--foreground)); background: hsl(var(--popover)); }
+
+/* Brilho que atravessa botões principais no hover (mesmo da tela de login). */
+.btn-brilho { position: relative; overflow: hidden; }
+.btn-brilho::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.btn-brilho:hover::after { transform: translateX(120%) skewX(-20deg); }
+
+/* Contêiner de rolagem horizontal (tabelas) sem barra vertical inútil. */
+.overflow-x-auto:not([class*="overflow-y-"]):not([class*="max-h-"]):not([class*="h-"]) { overflow-y: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-hero-aurora { animation: none; }
+}

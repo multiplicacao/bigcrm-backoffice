@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', {
+  titulo: projeto.nome || ('Projeto #' + projeto.id),
+  subtitulo: 'Projeto da conta ' + (projeto.conta_nome || '#' + projeto.conta) + ' · só consulta',
+  voltar: '/projetos',
+  breadcrumb: [{ rotulo: 'Projetos', href: '/projetos' }, { rotulo: '#' + projeto.id }],
+  acoes: '<a class="btn btn-outline" href="/tarefas?projeto=' + projeto.id + '">' + include('../partials/icone', { nome: 'check-square' }) + ' Ver em Tarefas</a>'
+}) %>
+
+<%
+  var feitas = tarefas.filter(function (t) { return Number(t.realizada) === 1; }).length;
+  var atrasadas = tarefas.filter(function (t) { return t.sit.nome === 'Atrasada'; }).length;
+%>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Informações</h2><span class="badge <%= projeto.st.badge %>"><%= projeto.st.nome %></span></div>
+    <dl class="card-body grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+      <div><dt class="text-muted-foreground">Conta</dt><dd class="font-medium"><a class="hover:underline" href="/contas/<%= projeto.conta %>"><%= projeto.conta_nome || ('#' + projeto.conta) %></a></dd></div>
+      <div><dt class="text-muted-foreground">Cliente</dt><dd class="font-medium"><% if (projeto.cliente) { %><a class="hover:underline" href="/clientes/<%= projeto.cliente %>"><%= projeto.cliente_nome || ('#' + projeto.cliente) %></a><% } else { %>—<% } %></dd></div>
+      <div><dt class="text-muted-foreground">Cadastro</dt><dd class="font-medium"><%= data(projeto.data_cadastro) %></dd></div>
+      <div><dt class="text-muted-foreground">Previsão</dt><dd class="font-medium"><%= data(projeto.data_prevista) %></dd></div>
+      <div><dt class="text-muted-foreground">Realizado em</dt><dd class="font-medium"><%= data(projeto.data_realizada) %></dd></div>
+      <div><dt class="text-muted-foreground">Acesso público</dt><dd class="font-medium"><%= Number(projeto.acesso) === 1 ? 'Liberado' : 'Fechado' %></dd></div>
+    </dl>
+  </div>
+  <div class="grid grid-cols-3 gap-4 lg:grid-cols-1">
+    <% [
+      { rotulo: 'Tarefas', valor: tarefas.length, icone: 'check-square', cor: 'bg-primary/10 text-primary' },
+      { rotulo: 'Concluídas', valor: feitas, icone: 'check', cor: 'bg-success/10 text-success' },
+      { rotulo: 'Atrasadas', valor: atrasadas, icone: 'clock', cor: 'bg-destructive/10 text-destructive' }
+    ].forEach(function (c) { %>
+      <div class="card flex items-center gap-4 p-5">
+        <span class="hidden h-10 w-10 items-center justify-center rounded-md sm:flex <%= c.cor %>"><%- include('../partials/icone', { nome: c.icone, classe: 'h-5 w-5' }) %></span>
+        <div><p class="text-2xl font-bold"><%= c.valor %></p><p class="text-sm text-muted-foreground"><%= c.rotulo %></p></div>
+      </div>
+    <% }); %>
+  </div>
+</div>
+
+<div class="card mt-6">
+  <div class="card-header"><h2 class="card-title">Tarefas</h2><span class="text-xs text-muted-foreground"><%= tarefas.length >= limite ? 'Mostrando as primeiras ' + limite : '' %></span></div>
+  <% if (!tarefas.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma tarefa neste projeto.', icone: 'check-square' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Tarefa</th><th>Responsável</th><th>Planejada</th><th>Horas (plan./real.)</th><th>Situação</th></tr></thead>
+        <tbody>
+          <% tarefas.forEach(function (t) { %>
+            <tr>
+              <td class="font-medium"><%= t.nome || t.descricao || ('#' + t.id) %></td>
+              <td class="text-muted-foreground"><%= t.usuario_nome || '—' %></td>
+              <td class="text-muted-foreground"><%= data(t.data_planejada) %></td>
+              <td class="text-muted-foreground"><%= t.horas_planejadas != null ? Number(t.horas_planejadas).toLocaleString('pt-BR') : '—' %> / <%= t.horas_realizadas != null ? Number(t.horas_realizadas).toLocaleString('pt-BR') : '—' %></td>
+              <td><span class="badge <%= t.sit.badge %>"><%= t.sit.nome %></span></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,50 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: 'Clientes das contas', subtitulo: 'Clientes que cada empresa cadastrou no painel (só consulta).' }) %>
+
+<div class="card">
+  <form method="get" action="/clientes" class="flex flex-wrap items-end gap-3 p-6 pb-4">
+    <div class="relative min-w-[220px] flex-1 sm:max-w-sm">
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"><%- include('../partials/icone', { nome: 'search' }) %></span>
+      <input type="search" name="q" value="<%= filtros.q %>" class="input pl-9" placeholder="Nome, razão social, CNPJ, contato..." aria-label="Buscar">
+    </div>
+    <select name="conta" class="input w-auto max-w-[220px]" aria-label="Conta">
+      <option value="">Todas as contas</option>
+      <% contas.forEach(function (c) { %><option value="<%= c.id %>" <%= filtros.conta === c.id ? 'selected' : '' %>><%= c.nome %></option><% }); %>
+    </select>
+    <select name="status" class="input w-auto" aria-label="Status">
+      <option value="">Todos os status</option>
+      <% opcoesStatus.forEach(function (s) { %><option value="<%= s.id %>" <%= filtros.status === s.id ? 'selected' : '' %>><%= s.nome %></option><% }); %>
+    </select>
+    <button type="submit" class="btn btn-outline">Filtrar</button>
+    <% if (filtros.q || filtros.conta || filtros.status !== null) { %><a href="/clientes" class="btn btn-ghost">Limpar</a><% } %>
+  </form>
+
+  <% if (!clientes.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhum cliente encontrado.', icone: 'contact' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Cliente</th><th>Conta</th><th>Cidade</th><th>Contato</th><th>Status</th></tr></thead>
+        <tbody>
+          <% clientes.forEach(function (cl) { %>
+            <tr class="linha-link" onclick="location.href='/clientes/<%= cl.id %>'">
+              <td>
+                <a href="/clientes/<%= cl.id %>" class="font-medium"><%= cl.nome || '—' %></a>
+                <% if (cl.empresa_razaosocial && cl.empresa_razaosocial !== cl.nome) { %><p class="text-xs text-muted-foreground"><%= cl.empresa_razaosocial %></p><% } %>
+              </td>
+              <td><%= cl.conta_nome || ('#' + cl.conta) %></td>
+              <td class="text-muted-foreground"><%= [cl.endereco_cidade, cl.endereco_estado].filter(Boolean).join(' / ') || '—' %></td>
+              <td>
+                <p><%= cl.contato_nome || '—' %></p>
+                <p class="text-xs text-muted-foreground"><%= cl.contato_email || cl.contato_telefone || '' %></p>
+              </td>
+              <td><span class="badge <%= cl.st.badge %>"><%= cl.st.nome %></span></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+  <%- include('../partials/paginacao', { paginacao: paginacao, base: '/clientes', filtros: filtros }) %>
+</div>
+<%- include('../partials/footer') %>
