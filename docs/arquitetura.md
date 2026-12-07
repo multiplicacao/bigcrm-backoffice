@@ -23,9 +23,9 @@ bigcrm-backoffice/
 ├── config/
 │   ├── db.js                 # pool MySQL único
 │   ├── session.js            # sessão em MySQL, cookie bigcrm_bo_sid (8h)
-│   ├── formato.js            # data, dataHora, moeda, jsonSeguro (app.locals das views)
+│   ├── formato.js            # data, dataHora, moeda, jsonSeguro, urlSegura, tamanho (app.locals das views)
 │   ├── menu.js               # grupos e itens da sidebar, grupoDe(slug) (app.locals)
-│   ├── rotulos.js            # rótulos dos códigos do painel: perfis, status de usuário/cliente/projeto, situação da tarefa (app.locals)
+│   ├── rotulos.js            # rótulos dos códigos do painel: perfis, status de usuário/cliente/projeto/website, canais da notícia, situação da tarefa (app.locals)
 │   └── sac.js                # situações dos chamados: carregarSituacoes() a partir da tabela + regras fixas
 ├── middleware/
 │   └── auth.js               # attachAdmin, requireAdmin, querJson
@@ -39,6 +39,8 @@ bigcrm-backoffice/
 │   ├── tarefas/listar.js
 │   ├── planos/listar.js
 │   ├── pagamentos/listar.js
+│   ├── websites/{listar,detalhe}.js
+│   ├── noticias/{listar,detalhe}.js
 │   ├── paginas-modelos/listar.js
 │   ├── administradores/listar.js
 │   ├── sac/{listar,situacoes,detalhe}.js
@@ -103,6 +105,9 @@ bigcrm-backoffice/
 - `public/css/style.css` é gerado **dentro da imagem**; nunca é commitado.
 - `.dockerignore` exclui `node_modules`, `.env*`, `.git`, `docs/` e `CLAUDE.md`.
 - Sem pasta `uploads/`: o BackOffice não recebe arquivos.
+- Serviço no Easy Panel: projeto `server`, serviço `bigcrm-backoffice`.
+- Domínio de produção: **`backoffice.bigcrm.app.br`** (DNS direto para o VPS `217.216.54.2`, sem proxy da Cloudflare), na aba Domínios do serviço com HTTPS e destino `http://server_bigcrm-backoffice:3000/`. Todo domínio do serviço (inclusive o `*.easypanel.host`) precisa apontar para a porta **3000**: na 80 dá 502.
+- Se o site mostrar o "Not Found" do Easy Panel (com links Website/Documentation/Discord) e certificado inválido, o Traefik não tem rota para aquele host: confira se o domínio cadastrado é exatamente o acessado.
 
 ## Variáveis de ambiente
 

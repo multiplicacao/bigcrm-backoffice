@@ -1,0 +1,49 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', {
+  titulo: noticia.titulo || ('Notícia #' + noticia.id),
+  subtitulo: 'Notícia da conta ' + (noticia.conta_nome || '#' + noticia.conta) + ' · só consulta',
+  voltar: '/noticias',
+  breadcrumb: [{ rotulo: 'Notícias e blog', href: '/noticias' }, { rotulo: '#' + noticia.id }]
+}) %>
+
+<%
+  var foto = urlSegura(noticia.foto);
+  // Texto como o painel gravou (HTML já sanitizado lá). Vai num iframe sem scripts (sandbox vazio),
+  // com estilo mínimo de leitura e links abrindo em outra aba.
+  var documento = '<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank">'
+    + '<style>body{margin:0;padding:24px;font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;}'
+    + 'img,video,iframe{max-width:100%;height:auto;}p{margin:0 0 1em;}</style></head><body>'
+    + (noticia.noticia || '') + '</body></html>';
+%>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Texto</h2></div>
+    <div class="card-body space-y-4">
+      <% if (foto) { %><img src="<%= foto %>" alt="Foto da notícia" class="max-h-96 w-full rounded-md border object-cover"><% } %>
+      <% if (noticia.subtitulo) { %><p class="text-base text-muted-foreground"><%= noticia.subtitulo %></p><% } %>
+      <% if (noticia.noticia) { %>
+        <iframe srcdoc="<%= documento %>" sandbox="" title="Texto da notícia" class="h-[600px] w-full rounded-md border bg-white"></iframe>
+      <% } else { %>
+        <%- include('../partials/estado-vazio', { mensagem: 'Notícia sem texto.', icone: 'file-text' }) %>
+      <% } %>
+    </div>
+  </div>
+  <div class="card self-start">
+    <div class="card-header"><h2 class="card-title">Informações</h2></div>
+    <dl class="card-body space-y-4 text-sm">
+      <div><dt class="text-muted-foreground">Conta</dt><dd class="font-medium"><a class="hover:underline" href="/contas/<%= noticia.conta %>"><%= noticia.conta_nome || ('#' + noticia.conta) %></a></dd></div>
+      <div><dt class="text-muted-foreground">Website</dt><dd class="font-medium"><% if (noticia.website) { %><a class="hover:underline" href="/websites/<%= noticia.website %>"><%= noticia.website_nome || ('#' + noticia.website) %></a><% } else { %>— (todos os sites da conta)<% } %></dd></div>
+      <div><dt class="text-muted-foreground">Categoria</dt><dd class="font-medium"><%= noticia.categoria_nome || '—' %></dd></div>
+      <div>
+        <dt class="text-muted-foreground">Publicação</dt>
+        <dd class="mt-1 flex flex-wrap gap-1.5">
+          <span class="badge <%= Number(noticia.publicar_blog) === 1 ? 'badge-success' : 'badge-muted' %>">Blog: <%= Number(noticia.publicar_blog) === 1 ? 'sim' : 'não' %></span>
+          <span class="badge <%= Number(noticia.publicar_areacliente) === 1 ? 'badge-info' : 'badge-muted' %>">Área do cliente: <%= Number(noticia.publicar_areacliente) === 1 ? 'sim' : 'não' %></span>
+        </dd>
+      </div>
+      <div><dt class="text-muted-foreground">Cadastro</dt><dd class="font-medium"><%= dataHora(noticia.data_cadastro) %></dd></div>
+      <div><dt class="text-muted-foreground">Autor</dt><dd class="font-medium"><%= noticia.usuario_nome || '—' %></dd></div>
+    </dl>
+  </div>
+</div>
+<%- include('../partials/footer') %>

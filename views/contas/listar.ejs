@@ -15,8 +15,9 @@
     </select>
     <select name="status" class="input w-auto" aria-label="Status">
       <option value="">Todos os status</option>
-      <option value="ativo" <%= filtros.status === 'ativo' ? 'selected' : '' %>>Ativo</option>
-      <option value="inativo" <%= filtros.status === 'inativo' ? 'selected' : '' %>>Inativo</option>
+      <% STATUS_CONTA.forEach(function (s) { %>
+        <option value="<%= s.id %>" <%= filtros.status === s.id ? 'selected' : '' %>><%= s.nome %></option>
+      <% }); %>
     </select>
     <button type="submit" class="btn btn-outline">Filtrar</button>
     <% if (filtros.q || filtros.plano || filtros.status) { %><a href="/contas" class="btn btn-ghost">Limpar</a><% } %>
@@ -35,7 +36,7 @@
               <td class="font-medium"><a href="/contas/<%= c.id %>"><%= c.nome || '—' %></a></td>
               <td class="text-muted-foreground"><%= data(c.data_cadastro) %></td>
               <td><%= c.plano_nome || '—' %></td>
-              <td><span class="badge <%= c.status === 'ativo' ? 'badge-success' : 'badge-danger' %>"><%= c.status === 'ativo' ? 'Ativo' : 'Inativo' %></span></td>
+              <td><% var st = statusConta(c.status); %><span class="badge <%= st.badge %>"><%= st.nome %></span></td>
             </tr>
           <% }); %>
         </tbody>

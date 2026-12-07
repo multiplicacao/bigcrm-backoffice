@@ -14,6 +14,18 @@ const STATUS_USUARIO = [
   { id: -1, nome: 'Excluído', badge: 'badge-muted' },
 ];
 
+// contas.status (texto). 'pendente' = criada pelo cadastro do site (www.bigcrm.app.br/cadastro) e
+// ainda não ativada: o painel recusa o login. Qualquer outro valor que não 'ativo' é inativo.
+const STATUS_CONTA = [
+  { id: 'ativo', nome: 'Ativo', badge: 'badge-success' },
+  { id: 'pendente', nome: 'Pendente', badge: 'badge-warning' },
+  { id: 'inativo', nome: 'Inativo', badge: 'badge-danger' },
+];
+
+// Plano e serviços escolhidos no cadastro do site (contas_cadastros.plano / .servicos).
+const PLANOS_SITE = { starter: 'Starter', business: 'Business', enterprise: 'Enterprise' };
+const SERVICOS_SITE = { consultoria: 'Consultoria de Implementação', website: 'Criação e Implementação de Website' };
+
 // clientes.status
 const STATUS_CLIENTE = [
   { id: 1, nome: 'Ativo', badge: 'badge-success' },
@@ -28,6 +40,19 @@ const STATUS_PROJETO = [
   { id: 3, nome: 'Concluído', badge: 'badge-success' },
 ];
 
+// websites.status e websites_paginas.status: o painel grava 1 (ativo) ou 0 (inativo).
+const STATUS_WEBSITE = [
+  { id: 1, nome: 'Ativo', badge: 'badge-success' },
+  { id: 0, nome: 'Inativo', badge: 'badge-muted' },
+];
+
+// ferramenta_noticias: onde a notícia aparece (publicar_blog / publicar_areacliente = 1).
+const CANAIS_NOTICIA = [
+  { id: 'blog', nome: 'Blog do website' },
+  { id: 'areacliente', nome: 'Área do cliente' },
+  { id: 'nenhum', nome: 'Não publicada' },
+];
+
 function rotulo(lista, valor, padrao) {
   const v = typeof lista[0].id === 'number' && valor !== null && valor !== undefined ? Number(valor) : valor;
   return lista.find((x) => x.id === v) || padrao || { id: valor, nome: valor === null || valor === undefined ? '—' : String(valor), badge: 'badge-muted' };
@@ -35,8 +60,11 @@ function rotulo(lista, valor, padrao) {
 
 const perfil = (v) => rotulo(PERFIS, v);
 const statusUsuario = (v) => rotulo(STATUS_USUARIO, v, { id: v, nome: `Status ${v}`, badge: 'badge-muted' });
+const statusConta = (v) => rotulo(STATUS_CONTA, v, STATUS_CONTA[2]);
 const statusCliente = (v) => rotulo(STATUS_CLIENTE, v);
 const statusProjeto = (v) => rotulo(STATUS_PROJETO, v, STATUS_PROJETO[1]);
+// Qualquer valor diferente de 1 é inativo, como no painel (w.status === 1 ? 'Ativo' : 'Inativo').
+const statusWebsite = (v) => (Number(v) === 1 ? STATUS_WEBSITE[0] : STATUS_WEBSITE[1]);
 
 // tarefas: realizada = 1 concluída; senão pendente, e atrasada se a data planejada já passou.
 function situacaoTarefa(t) {
@@ -46,6 +74,6 @@ function situacaoTarefa(t) {
 }
 
 module.exports = {
-  PERFIS, STATUS_USUARIO, STATUS_CLIENTE, STATUS_PROJETO,
-  perfil, statusUsuario, statusCliente, statusProjeto, situacaoTarefa,
+  PERFIS, STATUS_USUARIO, STATUS_CONTA, STATUS_CLIENTE, STATUS_PROJETO, STATUS_WEBSITE, CANAIS_NOTICIA, PLANOS_SITE, SERVICOS_SITE,
+  perfil, statusUsuario, statusConta, statusCliente, statusProjeto, statusWebsite, situacaoTarefa,
 };

@@ -1,6 +1,8 @@
-// Detalhe da conta (rota própria): dados, totais, usuários, projetos e clientes; edição de plano e status.
+// Detalhe da conta (rota própria): dados, cadastro pelo site, totais, usuários, projetos e clientes;
+// edição de plano e status (ativar uma conta 'pendente' libera o login no painel).
 const express = require('express');
 const pool = require('../../config/db');
+const { STATUS_CONTA } = require('../../config/rotulos');
 
 const router = express.Router();
 const LIMITE_LISTA = 50;
@@ -31,7 +33,23 @@ async function carregar(id) {
     pool.query('SELECT id, nome FROM contas_planos ORDER BY valor, id'),
   ]);
 
-  return { conta, usuarios, projetos, clientes, totais, planos };
+  return { conta, usuarios, projetos, clientes, totais, planos, cadastro: await carregarCadastro(id) };
+}
+
+// Dados do cadastro feito pelo site (contas_cadastros, criada pelo bigcrm-painel). Conta antiga ou
+// tabela ainda não criada no banco: sem card de cadastro.
+async function carregarCadastro(id) {
+  try {
+    const [[cadastro]] = await pool.query(
+      `SELECT nome, email, telefone, empresa, site, plano, plano_valor, servicos, lead, data_cadastro
+       FROM contas_cadastros WHERE conta = ? ORDER BY id DESC LIMIT 1`,
+      [id]
+    );
+    return cadastro || null;
+  } catch (err) {
+    if (err.code === 'ER_NO_SUCH_TABLE') return null;
+    throw err;
+  }
 }
 
 function renderizar(res, dados, extra = {}) {
@@ -63,7 +81,7 @@ router.post('/contas/:id', async (req, res, next) => {
   const plano = parseInt(req.body.plano, 10);
   const status = req.body.status;
   if (!dados.planos.some((p) => p.id === plano)) return renderizar(res.status(400), dados, { erro: 'Selecione um plano válido.' });
-  if (!['ativo', 'inativo'].includes(status)) return renderizar(res.status(400), dados, { erro: 'Selecione um status válido.' });
+  if (!STATUS_CONTA.some((s) => s.id === status)) return renderizar(res.status(400), dados, { erro: 'Selecione um status válido.' });
 
   await pool.query('UPDATE contas SET plano = ?, status = ? WHERE id = ?', [plano, status, id]);
   res.redirect(`/contas/${id}?salvo=1`);

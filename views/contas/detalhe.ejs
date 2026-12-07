@@ -21,6 +21,25 @@
         <div class="col-span-2"><dt class="text-muted-foreground">Chave única</dt><dd class="font-mono text-xs"><%= conta.chave_unica || '—' %></dd></div>
       </dl>
 
+      <% if (conta.status === 'pendente') { %>
+        <div class="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning" role="status">Conta criada pelo cadastro do site e aguardando ativação: o login no painel fica bloqueado até o status mudar para Ativo.</div>
+      <% } %>
+
+      <% if (cadastro) { %>
+        <div class="border-t pt-6">
+          <h3 class="mb-4 text-sm font-semibold">Cadastro pelo site</h3>
+          <dl class="grid grid-cols-2 gap-4 text-sm">
+            <div><dt class="text-muted-foreground">Responsável</dt><dd class="font-medium"><%= cadastro.nome %></dd></div>
+            <div><dt class="text-muted-foreground">Data</dt><dd class="font-medium"><%= dataHora(cadastro.data_cadastro) %></dd></div>
+            <div><dt class="text-muted-foreground">E-mail</dt><dd class="font-medium break-all"><a class="text-primary hover:underline" href="mailto:<%= cadastro.email %>"><%= cadastro.email %></a></dd></div>
+            <div><dt class="text-muted-foreground">Telefone</dt><dd class="font-medium"><%= cadastro.telefone %></dd></div>
+            <div class="col-span-2"><dt class="text-muted-foreground">Site da empresa</dt><dd class="font-medium break-all"><% if (cadastro.site) { %><a class="text-primary hover:underline" href="<%= cadastro.site %>" target="_blank" rel="noopener noreferrer"><%= cadastro.site %></a><% } else { %>Não informado<% } %></dd></div>
+            <div><dt class="text-muted-foreground">Plano escolhido</dt><dd class="font-medium"><%= PLANOS_SITE[cadastro.plano] || cadastro.plano %><%= cadastro.plano_valor ? ' · ' + moeda(cadastro.plano_valor) + '/mês' : '' %></dd></div>
+            <div><dt class="text-muted-foreground">Serviços de implementação</dt><dd class="font-medium"><% var sv = String(cadastro.servicos || '').split(',').filter(Boolean); %><%= sv.length ? sv.map(function (s) { return SERVICOS_SITE[s] || s; }).join(', ') : 'Nenhum' %></dd></div>
+          </dl>
+        </div>
+      <% } %>
+
       <form method="post" action="/contas/<%= conta.id %>" class="space-y-4 border-t pt-6">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-2">
@@ -34,8 +53,10 @@
           <div class="space-y-2">
             <label for="status" class="label">Status</label>
             <select id="status" name="status" class="input">
-              <option value="ativo" <%= conta.status === 'ativo' ? 'selected' : '' %>>Ativo</option>
-              <option value="inativo" <%= conta.status !== 'ativo' ? 'selected' : '' %>>Inativo</option>
+              <% var stAtual = statusConta(conta.status).id; %>
+              <% STATUS_CONTA.forEach(function (s) { %>
+                <option value="<%= s.id %>" <%= stAtual === s.id ? 'selected' : '' %>><%= s.nome %></option>
+              <% }); %>
             </select>
           </div>
         </div>

@@ -17,6 +17,7 @@ Vínculos lógicos (coluna com o id). As tabelas herdadas quase não têm FK rea
 ```mermaid
 erDiagram
     contas_planos ||--o{ contas : "plano"
+    contas ||--o| contas_cadastros : "conta"
     contas ||--o{ usuarios : "conta"
     contas ||--o{ projetos : "conta"
     contas ||--o{ clientes : "conta"
@@ -33,6 +34,13 @@ erDiagram
     sac_chamados ||--o{ sac_chamados_interacoes : "chamado"
     administradores ||--o{ sac_chamados_interacoes : "administrador (NULL = cliente)"
     administradores ||--o{ administradores_acessos : "administrador"
+    contas ||--o{ websites : "conta"
+    websites ||--o{ websites_paginas : "website"
+    websites ||--o{ websites_visitas : "website"
+    contas ||--o{ ferramenta_noticias : "conta"
+    websites ||--o{ ferramenta_noticias : "website (NULL = todos)"
+    ferramenta_noticias_categorias ||--o{ ferramenta_noticias : "categoria"
+    websites ||--o{ ferramenta_noticias_categorias : "website"
 ```
 
 ## Tabelas usadas pelo BackOffice
@@ -41,12 +49,18 @@ erDiagram
 |---|---|---|---|
 | `contas` | ✔ | `plano`, `status` | dashboard, contas, pagamentos, sac |
 | `contas_planos` | ✔ | insert/update | planos, contas, dashboard, pagamentos |
+| `contas_cadastros` | ✔ | — | contas/detalhe |
 | `contas_pagamentos` | ✔ | — | pagamentos |
 | `usuarios` | ✔ | `perfil`, `status` | usuarios, dashboard (total), contas/detalhe, sac |
 | `projetos` | ✔ | — | projetos, clientes/detalhe, tarefas, dashboard (total), contas/detalhe |
 | `clientes` | ✔ | — | clientes, projetos, contas/detalhe |
 | `tarefas` | ✔ | — | tarefas, projetos, clientes/detalhe, dashboard (contagem) |
 | `ferramenta_paginas_modelos` | ✔ | insert/update/delete | paginas-modelos |
+| `websites` | ✔ | — | websites, noticias |
+| `websites_paginas` | ✔ | — | websites/detalhe |
+| `websites_visitas` | ✔ | — | websites (visitas de 30 dias) |
+| `ferramenta_noticias` | ✔ | — | noticias, websites/detalhe |
+| `ferramenta_noticias_categorias` | ✔ | — | noticias, websites/detalhe |
 | `administradores` | ✔ | insert/update (e a senha convertida para bcrypt no login) | login, administradores |
 | `administradores_acessos` | ✔ | insert a cada login | login, administradores (último acesso) |
 | `sac_chamados` | ✔ | `situacao` | dashboard, sac |
@@ -64,11 +78,25 @@ A empresa cliente (tenant) do Big CRM.
 | `nome` | texto | busca, exibição |
 | `plano` | int → `contas_planos.id` | **editável** em `/contas/:id` |
 | `plano_expirar` | data | exibição |
-| `status` | texto `'ativo'` / `'inativo'` | **editável**. Qualquer valor diferente de `'ativo'` é tratado como inativo |
+| `status` | texto `'ativo'` / `'pendente'` / `'inativo'` | **editável**. `'pendente'` = criada pelo cadastro do site e ainda não ativada (o painel recusa o login). Qualquer outro valor que não `'ativo'`/`'pendente'` é tratado como inativo |
 | `valor_hora` | decimal | exibição |
 | `chave_unica` | texto | exibição (slug das landing pages do painel) |
 
 As demais colunas (`ferramenta_*`, `tema_*`, `bloquear_painel`, `creditos`…) são do painel e o BackOffice não as usa.
+
+### `contas_cadastros`
+Criada pelo bigcrm-painel (`migrations/20261207_contas_cadastros.sql`), gravada pelo cadastro do site (`POST /site/cadastro`). O BackOffice só lê, no detalhe da conta.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `conta` | bigint → `contas.id` | conta criada |
+| `usuario` | bigint → `usuarios.id` | usuário gestor criado |
+| `nome`, `email`, `telefone`, `empresa`, `site` | texto | dados informados no passo 1 |
+| `plano` | texto `starter` / `business` / `enterprise` | plano escolhido no passo 2 |
+| `plano_valor` | decimal | mensalidade mostrada no site |
+| `servicos` | texto | `consultoria`, `website` separados por vírgula (vazio = nenhum) |
+| `lead` | bigint → `crm_leads.id` | lead criado na conta 1 para o comercial |
+| `ip`, `user_agent`, `data_cadastro` | | origem e data |
 
 ### `contas_planos`
 | Campo | Tipo | Descrição |
@@ -96,6 +124,17 @@ As demais colunas (`ferramenta_*`, `tema_*`, `bloquear_painel`, `creditos`…) s
 | `html_conteudo` | texto longo | HTML completo da landing page |
 | `data_cadastro` | datetime | `NOW()` |
 | `conta`, `usuario_cadastro`, `pagina` | int | herdados; ficam `NULL` nos modelos criados pelo BackOffice |
+
+### `websites`, `websites_paginas`, `websites_visitas`
+Só leitura (o painel cria e edita em Marketing → Websites).
+- `websites`: `id, conta, nome, titulo, url_dominio, descricao, status, data_cadastro, usuario_cadastro`. `status = 1` ativo; qualquer outro valor é inativo, como no painel. `url_dominio` só vira link se for `http`/`https` (`urlSegura`).
+- `websites_paginas`: `id, website, nome, slug, conteudo, meta_title, meta_description, status, ordem, data_cadastro`. O `conteudo` é o HTML da página e pode ter vários MB (imagens em base64): a tela lê só `LENGTH(conteudo)` e busca o HTML na prévia (`GET /websites/:id/paginas/:paginaId`).
+- `websites_visitas`: uma linha por página vista, gravada pelo script de rastreamento dos sites (fora dos dois sistemas). O BackOffice conta visitas, visitantes únicos (`COALESCE(visitante, ip)`) e sessões dos últimos 30 dias e agrupa por `pagina_path` e `referer_dominio` (vazio = acesso direto). Índice `(website, data_visita)`.
+
+### `ferramenta_noticias`, `ferramenta_noticias_categorias`
+Só leitura (o painel cria em Marketing → Notícias).
+- `ferramenta_noticias`: `id, conta, website, categoria, titulo, subtitulo, noticia, foto, publicar_blog, publicar_areacliente, data_cadastro, usuario_cadastro`. `publicar_blog = 1` aparece no blog do website; `publicar_areacliente = 1` na área do cliente. `website = NULL` vale para todos os sites da conta. `noticia` é HTML sanitizado pelo painel, mostrado num iframe `sandbox` sem scripts. `foto` é URL absoluta do storage do painel.
+- `ferramenta_noticias_categorias`: `id, conta, website, nome`. O BackOffice lê só o `nome`.
 
 ### `usuarios`
 Criados pelo painel. O BackOffice lê `id, conta, nome, email, perfil, status, data_cadastro` e grava só `perfil` (`gestor`/`lider`/`vendedor`) e `status` (`1` ativo, `-1` excluído), sem deixar a conta sem gestor ativo. Não lê nem grava `senha`.
@@ -142,6 +181,8 @@ Só leitura. `clientes.status`: 1 ativo, 0 inativo. `projetos.status`: 0 cancela
 
 | Data | Alteração |
 |---|---|
+| 2026-12-07 | Leitura de `websites`, `websites_paginas`, `websites_visitas`, `ferramenta_noticias` e `ferramenta_noticias_categorias` (módulos Websites e Notícias e blog). Nenhuma escrita. |
+| 2026-12-07 | `contas.status` ganha `'pendente'` (cadastro do site; filtro, badge e edição em Contas) e `contas_cadastros` (criada pelo painel) passa a ser lida no detalhe da conta. |
 | 2026-12-06 | Telas para as 13 tabelas: `usuarios` passa a receber escrita de `perfil`/`status`; `sac_chamados_situacoes` ganha cadastro (insert/update/delete); `backoffice_sessoes` ganha leitura e exclusão (sessões ativas) e metadados `ip`/`navegador`/`inicio`. |
 | 2026-12-06 | Criada a versão visual `banco-de-dados.html`, com as colunas lidas do `information_schema`. |
 | 2026-12-06 | Estrutura inicial: BackOffice passa a usar o MySQL do painel; senhas de `administradores` passam a bcrypt (conversão no login). |

@@ -21,6 +21,10 @@ Planejado antes de qualquer rota, a partir do BackOffice antigo (`C:\Node\bigcrm
 | Tarefas | `/tarefas` | Leitura | — | `routes/tarefas/listar.js` | `tarefas/listar.ejs` |
 | Planos | `/planos` | CRUD real | **Modal** (`POST /planos`, `PUT /planos/:id`) | `routes/planos/listar.js` | `planos/listar.ejs` |
 | Pagamentos | `/pagamentos` | Leitura | — | `routes/pagamentos/listar.js` | `pagamentos/listar.ejs` |
+| Websites | `/websites` | Leitura | — (o painel cria e edita) | `routes/websites/listar.js` | `websites/listar.ejs` |
+| Detalhe do website | `/websites/:id` | Leitura | — Prévia do HTML de cada página em **modal** (`GET /websites/:id/paginas/:paginaId`, JSON) | `routes/websites/detalhe.js` | `websites/detalhe.ejs` |
+| Notícias e blog | `/noticias` | Leitura | — (o painel cria e edita) | `routes/noticias/listar.js` | `noticias/listar.ejs` |
+| Detalhe da notícia | `/noticias/:id` | Leitura | — | `routes/noticias/detalhe.js` | `noticias/detalhe.ejs` |
 | Modelos de páginas | `/paginas-modelos` | CRUD real | **Modal** com abas Informações/HTML/Prévia + modal de confirmação de exclusão | `routes/paginas-modelos/listar.js` | `paginas-modelos/listar.ejs` |
 | Administradores | `/administradores` | CRUD real | **Modal** (`POST`, `PUT /:id`) | `routes/administradores/listar.js` | `administradores/listar.ejs` |
 | SAC — chamados | `/sac` | Leitura | — (o BackOffice não abre chamados) | `routes/sac/listar.js` | `sac/listar.ejs` |
@@ -29,7 +33,7 @@ Planejado antes de qualquer rota, a partir do BackOffice antigo (`C:\Node\bigcrm
 | Acessos | `/acessos` | Leitura | — | `routes/acessos/listar.js` | `acessos/listar.ejs` |
 | Sessões ativas | `/sessoes` | Leitura + ação pontual | Encerrar sessão com modal de confirmação (`DELETE /sessoes/:ref`) | `routes/sessoes/listar.js` | `sessoes/listar.ejs` |
 
-As decisões de rota × modal seguem o BackOffice antigo: lá, planos, administradores e modelos usavam `Dialog`, e conta e chamado eram páginas próprias. As telas de usuários, clientes, projetos, tarefas, situações, acessos e sessões foram criadas depois, para cobrir as 13 tabelas: as de dados das contas são só consulta (o painel é o dono desses dados), com a exceção de perfil/status de usuário.
+As decisões de rota × modal seguem o BackOffice antigo: lá, planos, administradores e modelos usavam `Dialog`, e conta e chamado eram páginas próprias. As telas de usuários, clientes, projetos, tarefas, situações, acessos e sessões foram criadas depois, para cobrir as 13 tabelas; websites e notícias/blog vieram em 2026-12-07: as de dados das contas são só consulta (o painel é o dono desses dados), com a exceção de perfil/status de usuário.
 
 ## Diagrama
 
@@ -60,6 +64,14 @@ flowchart TD
     Proj["/projetos"] -->|clique na linha| ProjDet
     ProjDet -->|Ver em Tarefas| Tar["/tarefas?projeto="]
     Tar -->|projeto| ProjDet
+    Sites["/websites"] -->|clique na linha| SiteDet["/websites/:id"]
+    Sites -->|posts| Not["/noticias?website="]
+    SiteDet -.->|modal| SitePrev(("Prévia da página"))
+    SiteDet -->|notícia| NotDet["/noticias/:id"]
+    SiteDet -->|nome da conta| ContaDet
+    Not -->|clique na linha| NotDet
+    Not -->|website| SiteDet
+    NotDet -->|website| SiteDet
     Acessos["/acessos"]
     Sess["/sessoes"] -.->|modal| SessModal(("Encerrar sessão"))
     Sair{{"Sair (POST /logout)"}} --> Login
@@ -83,6 +95,11 @@ Linhas tracejadas abrem um modal ou fazem uma chamada `fetch` sem sair da tela.
 | POST | `/planos` | JSON `{ plano }` | planos | admin |
 | PUT | `/planos/:id` | JSON `{ plano }` | planos | admin |
 | GET | `/pagamentos?q=&status=&pag=` | página | pagamentos | admin |
+| GET | `/websites?q=&conta=&status=&pag=` | página | websites | admin |
+| GET | `/websites/:id/paginas/:paginaId` | JSON `{ pagina }` (HTML para a prévia) | websites | admin |
+| GET | `/websites/:id` | página | websites | admin |
+| GET | `/noticias?q=&conta=&website=&canal=&pag=` | página | noticias | admin |
+| GET | `/noticias/:id` | página | noticias | admin |
 | GET | `/paginas-modelos` | página | paginas-modelos | admin |
 | POST | `/paginas-modelos` | JSON `{ modelo }` | paginas-modelos | admin |
 | PUT | `/paginas-modelos/:id` | JSON `{ modelo }` | paginas-modelos | admin |
@@ -125,6 +142,8 @@ Definido uma vez em `config/menu.js` (`GRUPOS`), usado pela sidebar, pelo caminh
 | Clientes Big CRM | Tarefas | `tarefas` | `/tarefas` |
 | Financeiro | Planos | `planos` | `/planos` |
 | Financeiro | Pagamentos | `pagamentos` | `/pagamentos` |
+| Conteúdo | Websites | `websites` | `/websites` |
+| Conteúdo | Notícias e blog | `noticias` | `/noticias` |
 | Conteúdo | Modelos de páginas | `paginas-modelos` | `/paginas-modelos` |
 | Suporte | Chamados | `sac` | `/sac` |
 | Suporte | Situações | `sac-situacoes` | `/sac/situacoes` |

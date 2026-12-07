@@ -1,0 +1,61 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: 'Notícias e blog', subtitulo: 'Notícias das contas publicadas no blog dos websites e na área do cliente (só consulta).' }) %>
+
+<div class="card">
+  <form method="get" action="/noticias" class="flex flex-wrap items-end gap-3 p-6 pb-4">
+    <div class="relative min-w-[220px] flex-1 sm:max-w-sm">
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"><%- include('../partials/icone', { nome: 'search' }) %></span>
+      <input type="search" name="q" value="<%= filtros.q %>" class="input pl-9" placeholder="Título, subtítulo ou ID..." aria-label="Buscar">
+    </div>
+    <select name="conta" class="input w-auto max-w-[220px]" aria-label="Conta">
+      <option value="">Todas as contas</option>
+      <% contas.forEach(function (c) { %><option value="<%= c.id %>" <%= filtros.conta === c.id ? 'selected' : '' %>><%= c.nome %></option><% }); %>
+    </select>
+    <select name="website" class="input w-auto max-w-[220px]" aria-label="Website">
+      <option value="">Todos os websites</option>
+      <% websites.forEach(function (w) { %><option value="<%= w.id %>" <%= filtros.website === w.id ? 'selected' : '' %>><%= w.nome || ('#' + w.id) %></option><% }); %>
+    </select>
+    <select name="canal" class="input w-auto" aria-label="Publicação">
+      <option value="">Qualquer publicação</option>
+      <% opcoesCanal.forEach(function (c) { %><option value="<%= c.id %>" <%= filtros.canal === c.id ? 'selected' : '' %>><%= c.nome %></option><% }); %>
+    </select>
+    <button type="submit" class="btn btn-outline">Filtrar</button>
+    <% if (filtros.q || filtros.conta || filtros.website || filtros.canal) { %><a href="/noticias" class="btn btn-ghost">Limpar</a><% } %>
+  </form>
+
+  <% if (!noticias.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma notícia encontrada.', icone: 'newspaper' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th class="w-20">Foto</th><th>Título</th><th>Conta</th><th>Website</th><th>Categoria</th><th>Publicação</th><th>Data</th></tr></thead>
+        <tbody>
+          <% noticias.forEach(function (n) { var foto = urlSegura(n.foto); %>
+            <tr class="linha-link" onclick="location.href='/noticias/<%= n.id %>'">
+              <td>
+                <div class="flex h-12 w-16 items-center justify-center overflow-hidden rounded-sm border bg-muted text-muted-foreground">
+                  <% if (foto) { %><img src="<%= foto %>" alt="" loading="lazy" class="h-full w-full object-cover"><% } else { %><%- include('../partials/icone', { nome: 'image' }) %><% } %>
+                </div>
+              </td>
+              <td class="max-w-md font-medium">
+                <a href="/noticias/<%= n.id %>"><%= n.titulo || ('#' + n.id) %></a>
+                <% if (n.subtitulo) { %><span class="block truncate text-xs font-normal text-muted-foreground"><%= n.subtitulo %></span><% } %>
+              </td>
+              <td><a class="hover:underline" href="/contas/<%= n.conta %>" onclick="event.stopPropagation()"><%= n.conta_nome || ('#' + n.conta) %></a></td>
+              <td><% if (n.website) { %><a class="hover:underline" href="/websites/<%= n.website %>" onclick="event.stopPropagation()"><%= n.website_nome || ('#' + n.website) %></a><% } else { %><span class="text-muted-foreground">—</span><% } %></td>
+              <td class="text-muted-foreground"><%= n.categoria_nome || '—' %></td>
+              <td class="whitespace-nowrap">
+                <% if (Number(n.publicar_blog) === 1) { %><span class="badge badge-success">Blog</span><% } %>
+                <% if (Number(n.publicar_areacliente) === 1) { %><span class="badge badge-info">Área do cliente</span><% } %>
+                <% if (Number(n.publicar_blog) !== 1 && Number(n.publicar_areacliente) !== 1) { %><span class="badge badge-muted">Não publicada</span><% } %>
+              </td>
+              <td class="text-muted-foreground"><%= data(n.data_cadastro) %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+  <%- include('../partials/paginacao', { paginacao: paginacao, base: '/noticias', filtros: filtros }) %>
+</div>
+<%- include('../partials/footer') %>

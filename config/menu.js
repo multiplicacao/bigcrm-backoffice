@@ -24,7 +24,11 @@ const GRUPOS = [
   },
   {
     titulo: 'Conteúdo',
-    itens: [{ slug: 'paginas-modelos', rotulo: 'Modelos de páginas', href: '/paginas-modelos', icone: 'layout' }],
+    itens: [
+      { slug: 'websites', rotulo: 'Websites', href: '/websites', icone: 'globe' },
+      { slug: 'noticias', rotulo: 'Notícias e blog', href: '/noticias', icone: 'newspaper' },
+      { slug: 'paginas-modelos', rotulo: 'Modelos de páginas', href: '/paginas-modelos', icone: 'layout' },
+    ],
   },
   {
     titulo: 'Suporte',

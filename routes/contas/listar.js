@@ -2,6 +2,7 @@
 // A edição é rota própria (/contas/:id, ver detalhe.js).
 const express = require('express');
 const pool = require('../../config/db');
+const { STATUS_CONTA } = require('../../config/rotulos');
 
 const router = express.Router();
 const POR_PAGINA = 50;
@@ -9,7 +10,7 @@ const POR_PAGINA = 50;
 router.get('/contas', async (req, res) => {
   const q = String(req.query.q || '').trim();
   const plano = parseInt(req.query.plano, 10) || null;
-  const status = ['ativo', 'inativo'].includes(req.query.status) ? req.query.status : '';
+  const status = STATUS_CONTA.some((s) => s.id === req.query.status) ? req.query.status : '';
   const pag = Math.max(parseInt(req.query.pag, 10) || 1, 1);
 
   const where = [];
@@ -28,7 +29,8 @@ router.get('/contas', async (req, res) => {
     params.push(plano);
   }
   if (status === 'ativo') where.push("c.status = 'ativo'");
-  if (status === 'inativo') where.push("(c.status IS NULL OR c.status <> 'ativo')");
+  if (status === 'pendente') where.push("c.status = 'pendente'");
+  if (status === 'inativo') where.push("(c.status IS NULL OR c.status NOT IN ('ativo', 'pendente'))");
   const sqlWhere = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM contas c ${sqlWhere}`, params);

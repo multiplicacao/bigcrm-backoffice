@@ -1,0 +1,170 @@
+<%- include('../partials/header') %>
+<% var link = urlSegura(website.url_dominio); %>
+<div x-data="websiteTela()">
+<%- include('../partials/page-header', {
+  titulo: website.nome || ('Website #' + website.id),
+  subtitulo: 'Website da conta ' + (website.conta_nome || '#' + website.conta) + ' · só consulta',
+  voltar: '/websites',
+  breadcrumb: [{ rotulo: 'Websites', href: '/websites' }, { rotulo: '#' + website.id }],
+  acoes: link ? '<a class="btn btn-outline" href="' + link + '" target="_blank" rel="noopener noreferrer">' + include('../partials/icone', { nome: 'external-link' }) + ' Abrir site</a>' : ''
+}) %>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Informações</h2><span class="badge <%= website.st.badge %>"><%= website.st.nome %></span></div>
+    <dl class="card-body grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+      <div><dt class="text-muted-foreground">Conta</dt><dd class="font-medium"><a class="hover:underline" href="/contas/<%= website.conta %>"><%= website.conta_nome || ('#' + website.conta) %></a></dd></div>
+      <div><dt class="text-muted-foreground">Título</dt><dd class="font-medium"><%= website.titulo || '—' %></dd></div>
+      <div><dt class="text-muted-foreground">Domínio</dt><dd class="break-all font-medium"><%= website.url_dominio || '—' %></dd></div>
+      <div><dt class="text-muted-foreground">Cadastro</dt><dd class="font-medium"><%= data(website.data_cadastro) %></dd></div>
+      <div><dt class="text-muted-foreground">Cadastrado por</dt><dd class="font-medium"><%= website.usuario_nome || '—' %></dd></div>
+      <div><dt class="text-muted-foreground">Última visita</dt><dd class="font-medium"><%= dataHora(visitas.ultima) %></dd></div>
+      <% if (website.descricao) { %>
+        <div class="col-span-2 sm:col-span-3"><dt class="text-muted-foreground">Descrição</dt><dd class="whitespace-pre-line"><%= website.descricao %></dd></div>
+      <% } %>
+    </dl>
+  </div>
+  <div class="grid grid-cols-3 gap-4 lg:grid-cols-1">
+    <% [
+      { rotulo: 'Visitas (' + diasVisitas + ' dias)', valor: Number(visitas.visitas), icone: 'eye', cor: 'bg-primary/10 text-primary' },
+      { rotulo: 'Visitantes únicos', valor: Number(visitas.visitantes), icone: 'users', cor: 'bg-info/10 text-info' },
+      { rotulo: 'Sessões', valor: Number(visitas.sessoes), icone: 'activity', cor: 'bg-success/10 text-success' }
+    ].forEach(function (c) { %>
+      <div class="card flex items-center gap-4 p-5">
+        <span class="hidden h-10 w-10 items-center justify-center rounded-md sm:flex <%= c.cor %>"><%- include('../partials/icone', { nome: c.icone, classe: 'h-5 w-5' }) %></span>
+        <div><p class="text-2xl font-bold"><%= c.valor.toLocaleString('pt-BR') %></p><p class="text-sm text-muted-foreground"><%= c.rotulo %></p></div>
+      </div>
+    <% }); %>
+  </div>
+</div>
+
+<div class="card mt-6">
+  <div class="card-header"><h2 class="card-title">Páginas</h2><span class="text-xs text-muted-foreground"><%= paginas.length %> página<%= paginas.length === 1 ? '' : 's' %></span></div>
+  <% if (!paginas.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma página cadastrada neste website.', icone: 'file-text' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Página</th><th>Slug</th><th>SEO (meta title / description)</th><th class="text-right">Ordem</th><th class="text-right">Tamanho</th><th>Status</th><th class="text-right">Prévia</th></tr></thead>
+        <tbody>
+          <% paginas.forEach(function (p) { %>
+            <tr>
+              <td class="font-medium"><%= p.nome || ('#' + p.id) %></td>
+              <td class="font-mono text-xs text-muted-foreground"><%= p.slug || '—' %></td>
+              <td class="max-w-sm">
+                <span class="block truncate"><%= p.meta_title || '—' %></span>
+                <span class="block truncate text-xs text-muted-foreground"><%= p.meta_description || '' %></span>
+              </td>
+              <td class="text-right"><%= p.ordem != null ? p.ordem : '—' %></td>
+              <td class="text-right text-muted-foreground"><%= tamanho(p.tamanho) %></td>
+              <td><span class="badge <%= p.st.badge %>"><%= p.st.nome %></span></td>
+              <td class="text-right">
+                <% if (Number(p.tamanho)) { %>
+                  <button type="button" class="btn btn-ghost btn-icon" @click="previa(<%= p.id %>)" aria-label="Ver prévia de <%= p.nome || p.id %>"><%- include('../partials/icone', { nome: 'eye' }) %></button>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <% [
+    { titulo: 'Páginas mais vistas', lista: maisVistas, rotulo: function (r) { return r.caminho; }, extra: function (r) { return r.titulo || ''; } },
+    { titulo: 'Origem das visitas', lista: referencias, rotulo: function (r) { return r.origem; }, extra: function () { return ''; } }
+  ].forEach(function (bloco) { var max = bloco.lista.length ? Number(bloco.lista[0].total) : 0; %>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title"><%= bloco.titulo %></h2><span class="text-xs text-muted-foreground">últimos <%= diasVisitas %> dias</span></div>
+      <% if (!bloco.lista.length) { %>
+        <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma visita no período.', icone: 'bar-chart-3' }) %>
+      <% } else { %>
+        <ul class="card-body space-y-3 text-sm">
+          <% bloco.lista.forEach(function (r) { %>
+            <li>
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="min-w-0 truncate"><span class="font-medium"><%= bloco.rotulo(r) %></span> <span class="text-xs text-muted-foreground"><%= bloco.extra(r) %></span></span>
+                <span class="shrink-0 tabular-nums text-muted-foreground"><%= Number(r.total).toLocaleString('pt-BR') %></span>
+              </div>
+              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary" style="width: <%= max ? Math.max(Math.round(Number(r.total) / max * 100), 2) : 0 %>%"></div></div>
+            </li>
+          <% }); %>
+        </ul>
+      <% } %>
+    </div>
+  <% }); %>
+</div>
+
+<div class="card mt-6">
+  <div class="card-header">
+    <h2 class="card-title">Notícias deste website</h2>
+    <a class="text-xs text-muted-foreground hover:underline" href="/noticias?website=<%= website.id %>"><%= posts.length >= limitePosts ? 'Mostrando as ' + limitePosts + ' mais recentes · ' : '' %>Ver todas</a>
+  </div>
+  <% if (!posts.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma notícia ligada a este website.', icone: 'newspaper' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Título</th><th>Categoria</th><th>Blog</th><th>Data</th></tr></thead>
+        <tbody>
+          <% posts.forEach(function (n) { %>
+            <tr class="linha-link" onclick="location.href='/noticias/<%= n.id %>'">
+              <td class="font-medium"><a href="/noticias/<%= n.id %>"><%= n.titulo || ('#' + n.id) %></a></td>
+              <td class="text-muted-foreground"><%= n.categoria_nome || '—' %></td>
+              <td><% if (Number(n.publicar_blog) === 1) { %><span class="badge badge-success">Publicado</span><% } else { %><span class="badge badge-muted">Não publicado</span><% } %></td>
+              <td class="text-muted-foreground"><%= data(n.data_cadastro) %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+  <%# Prévia do HTML de uma página (GET /websites/:id/paginas/:paginaId), em iframe sem scripts %>
+  <div x-show="aberto" x-cloak class="modal-overlay" x-transition.opacity @keydown.escape.window="aberto = false">
+    <div class="modal-painel max-w-5xl" @click.outside="aberto = false" role="dialog" aria-modal="true" aria-labelledby="previa-titulo"
+         x-show="aberto"
+         x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95">
+      <div class="modal-cabecalho">
+        <h2 id="previa-titulo" class="text-lg font-semibold" x-text="pagina ? 'Prévia: ' + (pagina.nome || pagina.slug || ('#' + pagina.id)) : 'Prévia'"></h2>
+        <button type="button" class="btn btn-ghost btn-icon" @click="aberto = false" aria-label="Fechar"><%- include('../partials/icone', { nome: 'x' }) %></button>
+      </div>
+      <div class="modal-corpo">
+        <div class="h-[70vh] overflow-hidden rounded-md border bg-white">
+          <div x-show="carregando" class="flex h-full items-center justify-center text-sm text-muted-foreground">Carregando...</div>
+          <template x-if="!carregando && pagina">
+            <iframe :srcdoc="pagina.conteudo || ''" sandbox="" title="Prévia da página" class="h-full w-full"></iframe>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function websiteTela() {
+    return {
+      aberto: false,
+      carregando: false,
+      pagina: null,
+      async previa(id) {
+        this.pagina = null;
+        this.carregando = true;
+        this.aberto = true;
+        const r = await api('/websites/<%= website.id %>/paginas/' + id);
+        this.carregando = false;
+        if (!r.ok) {
+          this.aberto = false;
+          Alpine.store('toast').erro(r.dados.erro || 'Não foi possível carregar a página.');
+          return;
+        }
+        this.pagina = r.dados.pagina;
+      },
+    };
+  }
+</script>
+<%- include('../partials/footer') %>

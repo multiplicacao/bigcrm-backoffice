@@ -79,7 +79,7 @@
 
   /* Diagrama ER */
   .er-scroll { overflow-x: auto; padding: 1.25rem; }
-  .er { position: relative; display: grid; grid-template-columns: repeat(5, 218px); column-gap: 52px; padding-left: 44px; min-width: max-content; align-items: start; }
+  .er { position: relative; display: grid; grid-template-columns: repeat(6, 218px); column-gap: 52px; padding-left: 44px; min-width: max-content; align-items: start; }
   .er svg.ligacoes { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
   .er-col { display: flex; flex-direction: column; gap: 28px; }
   .er-col-titulo { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: hsl(var(--muted-foreground)); font-weight: 600; margin-bottom: -16px; }
@@ -228,7 +228,7 @@
         <h3>bigcrm-painel <span class="pill">clientes</span></h3>
         <p class="muted" style="font-size:.85rem">Dono da estrutura das tabelas. Cria e mantém quase todos os dados.</p>
         <ul>
-          <li>Cria <code>contas</code> e <code>usuarios</code> no cadastro</li>
+          <li>Cria <code>contas</code> (status <code>pendente</code>), <code>usuarios</code> e <code>contas_cadastros</code> no cadastro do site</li>
           <li>Grava <code>projetos</code>, <code>clientes</code>, <code>tarefas</code> e as outras ~70 tabelas</li>
           <li>Abre <code>sac_chamados</code> e grava as mensagens do cliente</li>
           <li>Fecha o chamado com <code>nota</code> (situação 2)</li>
@@ -251,7 +251,7 @@
       </div>
       <div class="card sistema">
         <h3>bigcrm-backoffice <span class="pill">equipe Big CRM</span></h3>
-        <p class="muted" style="font-size:.85rem">Não altera a estrutura. Lê 13 tabelas e grava só o necessário:</p>
+        <p class="muted" style="font-size:.85rem">Não altera a estrutura. Lê 19 tabelas e grava só o necessário (websites, páginas, visitas e notícias são só leitura):</p>
         <ul>
           <li><code>contas</code>: só <code>plano</code> e <code>status</code></li>
           <li><code>contas_planos</code>: cria e edita planos</li>
@@ -282,7 +282,7 @@
   <section id="er">
     <div class="sec-cab">
       <h2>2 · Diagrama de relacionamentos</h2>
-      <p class="muted">As 13 tabelas que o BackOffice usa. Cada linha liga a coluna que guarda o id (lado ●) à tabela de origem (lado ▶). Passe o mouse numa tabela para ver só as ligações dela; clique para abrir o dicionário.</p>
+      <p class="muted">As 19 tabelas que o BackOffice usa. Cada linha liga a coluna que guarda o id (lado ●) à tabela de origem (lado ▶). Passe o mouse numa tabela para ver só as ligações dela; clique para abrir o dicionário.</p>
     </div>
     <div class="legenda">
       <span data-d="contas"><i></i>Contas e planos</span>
@@ -414,12 +414,54 @@ const TABELAS = {
     cols: ['id bigint pk r', 'data_cadastro datetime r', 'conta bigint fk:contas r', 'usuario bigint fk:usuarios', 'plano int fk:contas_planos r', 'valor longtext r', 'metodo_pagamento longtext r', 'descricao longtext r', 'status longtext r'],
     notas: { status: 'texto livre PT/EN, sem diferenciar maiúsculas', valor: 'número guardado como texto' },
   },
+  contas_cadastros: {
+    d: 'contas', uso: 'L', col: 0,
+    desc: 'Cadastro de conta feito pelo wizard do site (www.bigcrm.app.br/cadastro). O BackOffice mostra no detalhe da conta.',
+    quem: 'painel (POST /site/cadastro)', onde: 'contas/detalhe',
+    cols: ['id bigint pk x', 'conta bigint fk:contas r', 'usuario bigint fk:usuarios x', 'nome varchar(150) r', 'email varchar(150) r', 'telefone varchar(30) r', 'empresa varchar(150) r', 'site varchar(255) r', 'plano varchar(20) r', 'plano_valor decimal(10,2) r', 'servicos varchar(100) r', 'lead bigint r', 'ip varchar(45) x', 'user_agent varchar(500) x', 'data_cadastro datetime r'],
+    notas: { plano: 'starter, business ou enterprise', servicos: 'consultoria, website (vírgula); vazio = nenhum', lead: 'crm_leads.id na conta 1' },
+  },
   ferramenta_paginas_modelos: {
-    d: 'conteudo', uso: 'LG', col: 0,
+    d: 'conteudo', uso: 'LG', col: 5,
     desc: 'Modelos de landing page oferecidos às contas no editor de páginas do painel.',
     quem: 'BackOffice (cria/edita/exclui)', onde: 'paginas-modelos',
     cols: ['id bigint pk r', 'nome longtext w', 'descricao longtext w', 'categoria longtext w', 'html_conteudo longtext w', 'data_cadastro datetime r', 'conta bigint fk:contas x', 'usuario_cadastro bigint x', 'pagina bigint x'],
     notas: { categoria: 'agrupa no editor (ORDER BY categoria, nome)', conta: 'herdado; NULL nos modelos do BackOffice' },
+  },
+  websites: {
+    d: 'conteudo', uso: 'L', col: 5,
+    desc: 'Sites das contas (Marketing → Websites no painel). O BackOffice só consulta.',
+    quem: 'painel', onde: 'websites, noticias',
+    cols: ['id bigint pk r', 'conta bigint fk:contas r', 'nome longtext r', 'titulo longtext r', 'url_dominio longtext r', 'descricao longtext r', 'status int r', 'data_cadastro datetime r', 'usuario_cadastro bigint fk:usuarios r'],
+    notas: { status: '1 ativo; qualquer outro valor = inativo', url_dominio: 'link só se for http/https (urlSegura)' },
+  },
+  websites_paginas: {
+    d: 'conteudo', uso: 'L', col: 5,
+    desc: 'Páginas de cada website (HTML completo, SEO, ordem).',
+    quem: 'painel', onde: 'websites/detalhe (lista e prévia)',
+    cols: ['id bigint pk r', 'website bigint fk:websites r', 'conta bigint fk:contas x', 'nome longtext r', 'slug longtext r', 'conteudo longtext r', 'meta_title longtext r', 'meta_description longtext r', 'status int r', 'ordem int r', 'data_cadastro datetime r', 'usuario_cadastro bigint x'],
+    notas: { conteudo: 'pode ter vários MB (imagens em base64): só carregado na prévia, por fetch', status: '1 ativo; outro = inativo' },
+  },
+  websites_visitas: {
+    d: 'conteudo', uso: 'L', col: 5,
+    desc: 'Uma linha por página vista, gravada pelo script de rastreamento instalado nos sites.',
+    quem: 'script dos sites (fora dos dois sistemas)', onde: 'websites (contagem 30 dias e resumo no detalhe)',
+    cols: ['id bigint pk r', 'website bigint fk:websites r', 'conta bigint fk:contas x', 'data_visita datetime r', 'ip varchar(45) r', 'sessao varchar(64) r', 'visitante varchar(64) r', 'referer_dominio varchar(255) r', 'pagina_path varchar(500) r', 'pagina_titulo varchar(500) r',
+      'pais varchar(80) x', 'regiao varchar(120) x', 'cidade varchar(120) x', 'user_agent text x', 'sistema_operacional varchar(60) x', 'sistema_operacional_versao varchar(30) x', 'navegador varchar(60) x', 'navegador_versao varchar(30) x', 'dispositivo varchar(20) x', 'idioma varchar(20) x', 'resolucao varchar(20) x', 'referer text x', 'utm_source varchar(255) x', 'utm_medium varchar(255) x', 'utm_campaign varchar(255) x', 'utm_term varchar(255) x', 'utm_content varchar(255) x', 'pagina_url text x', 'pagina_anterior text x'],
+    notas: { visitante: 'visitante único = COALESCE(visitante, ip)', referer_dominio: 'vazio = acesso direto' },
+  },
+  ferramenta_noticias: {
+    d: 'conteudo', uso: 'L', col: 5,
+    desc: 'Notícias das contas, publicadas no blog de um website e/ou na área do cliente.',
+    quem: 'painel (Marketing → Notícias)', onde: 'noticias, websites/detalhe',
+    cols: ['id bigint pk r', 'conta bigint fk:contas r', 'website bigint fk:websites r', 'categoria bigint fk:ferramenta_noticias_categorias r', 'titulo longtext r', 'subtitulo longtext r', 'noticia longtext r', 'foto longtext r', 'publicar_blog int r', 'publicar_areacliente int r', 'data_cadastro datetime r', 'usuario_cadastro bigint fk:usuarios r'],
+    notas: { noticia: 'HTML sanitizado pelo painel; exibido em iframe sandbox', foto: 'URL absoluta (…/storage/noticias/...)', website: 'NULL = todos os sites da conta' },
+  },
+  ferramenta_noticias_categorias: {
+    d: 'conteudo', uso: 'L', col: 5,
+    desc: 'Categorias das notícias, por website.',
+    quem: 'painel', onde: 'noticias (nome da categoria)',
+    cols: ['id bigint pk r', 'conta bigint fk:contas x', 'website bigint fk:websites x', 'nome varchar(255) r', 'usuario_cadastro bigint x', 'data_cadastro datetime x'],
   },
   contas: {
     d: 'contas', uso: 'LG', col: 1,
@@ -427,7 +469,7 @@ const TABELAS = {
     quem: 'painel (cadastro); BackOffice muda plano e status', onde: 'dashboard, contas, pagamentos, sac',
     cols: ['id bigint pk r', 'data_cadastro datetime r', 'nome longtext r', 'plano int fk:contas_planos w', 'plano_expirar datetime r', 'status varchar(255) w', 'valor_hora double r', 'chave_unica varchar(50) r',
       'ferramenta_imoveis int x', 'ferramenta_areacliente int x', 'ferramenta_clientes_usuarios int x', 'ferramenta_sac int x', 'feramenta_clientes_documentos int x', 'ferramenta_cliente_cobrancas int x', 'ferramenta_areacliente_imoveis int x', 'ferramenta_areacliente_financeiro int x', 'ferramenta_areacliente_documentos int x', 'ferramenta_areacliente_noticias int x', 'ferramenta_areacliente_indicacoes int x', 'creditos decimal(14,2) x', 'ferramenta_paginas int x', 'ferramenta_campanhas int x', 'tema_cor_principal_1 varchar(255) x', 'tema_cor_botao varchar(255) x', 'ferramenta_busca_leads int x', 'ferramenta_financas int x', 'ferramenta_multiempresas int x', 'ferramenta_qualificacao_leads int x', 'ferramenta_projetos int x', 'ferramenta_whatsapp int x', 'ferramenta_crm int x', 'ferramenta_crm_funilstatus longtext x', 'ferramenta_crm_menu longtext x', 'ferramenta_api_leads int x', 'ferramenta_api_token longtext x', 'ferramenta_api int x', 'ferramenta_website int x', 'bloquear_painel int x', 'link_cobrancas longtext x', 'ferramenta_vendas tinyint x', 'ferramenta_rotas tinyint x', 'ferramenta_contratos tinyint x', 'ferramenta_propostas tinyint x'],
-    notas: { status: "'ativo' ou outro valor (inativo)", chave_unica: 'slug das landing pages', plano: 'editável em /contas/:id' },
+    notas: { status: "'ativo', 'pendente' (cadastro do site, login bloqueado) ou outro valor (inativo)", chave_unica: 'slug das landing pages', plano: 'editável em /contas/:id' },
   },
   tarefas: {
     d: 'cadastro', uso: 'L', col: 1,
@@ -504,7 +546,7 @@ const TABELAS = {
     notas: { expires: 'timestamp Unix; expira em 8 h', data: 'JSON: admin, ip, navegador, inicio', session_id: 'nunca exibido (a tela usa trecho do SHA-256)' },
   },
 };
-const COLUNAS = ['Contas e planos', 'Conta', 'Dados da conta', 'SAC', 'Administração'];
+const COLUNAS = ['Contas e planos', 'Conta', 'Dados da conta', 'SAC', 'Administração', 'Conteúdo'];
 
 function parseCol(s) {
   const [nome, tipo, ...fl] = s.split(' ');
