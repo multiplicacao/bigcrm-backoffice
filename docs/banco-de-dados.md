@@ -54,7 +54,7 @@ erDiagram
 
 | Tabela | Lê | Grava | Onde |
 |---|---|---|---|
-| `contas` | ✔ | `plano`, `status` | dashboard, contas, pagamentos, sac |
+| `contas` | ✔ | `plano`, `status`, `plano_expirar` (cobrança) | dashboard, contas, pagamentos, sac |
 | `contas_planos` | ✔ | insert/update | planos, contas, dashboard, pagamentos |
 | `contas_cadastros` | ✔ | — | contas/detalhe |
 | `crm_funis`, `crm_leads`, `crm_negocios` | ✔ | — | contas/detalhe (dashboard) |
@@ -62,6 +62,9 @@ erDiagram
 | `usuarios_acessos` | ✔ | — | contas/detalhe (últimos logins) |
 | `ia_uso` | ✔ | — | contas/detalhe (créditos e custo da IA) |
 | `contas_pagamentos` | ✔ | — | pagamentos |
+| `vindi_config` | ✔ | tokens cifrados, ambiente, tolerância, segredo do webhook | vindi |
+| `vindi_assinaturas` | ✔ | insert/update de `status`, `dia_vencimento`, `proxima_cobranca_em` | contas/detalhe |
+| `vindi_cobrancas` | ✔ | — | pagamentos/vindi, contas/detalhe |
 | `usuarios` | ✔ | `perfil`, `status` | usuarios, dashboard (total), contas/detalhe, sac |
 | `projetos` | ✔ | — | projetos, clientes/detalhe, tarefas, dashboard (total), contas/detalhe |
 | `clientes` | ✔ | — | clientes, projetos, contas/detalhe |
@@ -134,6 +137,15 @@ Criada pelo bigcrm-painel (`migrations/20261207_contas_cadastros.sql`), gravada 
 ### `contas_pagamentos`
 `id, data_cadastro, conta, usuario, plano, valor, metodo_pagamento, descricao, status`. O `status` é texto livre (`pago`/`complete`, `pendente`/`pending`, `cancelado`/`canceled`), comparado sem diferenciar maiúsculas. O BackOffice só lê esta tabela.
 
+### `vindi_config`
+Linha única (`id = 1`), criada vazia por `config/vindiTabelas.js` (ou pela migration do painel). `ambiente` (`sandbox`/`producao`), `token_account_cifrado`, `reseller_token_cifrado` e `webhook_secret_cifrado` (AES-256-GCM com `VINDI_SECRETS_KEY`, formato `v1:` + base64), `dias_tolerancia` (padrão 2), `atualizado_em`, `atualizado_por`. Escrita só por `/vindi`; o painel lê.
+
+### `vindi_assinaturas`
+Uma linha por conta (`conta_id` UNIQUE). O BackOffice grava só `status` (`ativa`/`isenta`/`cancelada`), `dia_vencimento`, `proxima_cobranca_em`, `tentativas_ciclo_atual = 0` e, na criação, `forma_pagamento = 'indefinida'` (o painel sobrescreve quando o cliente paga). Os demais campos (cartão, dados de cobrança, endereço, CPF/CNPJ cifrado) são do painel. Conta ativa **sem** linha aqui nunca é bloqueada.
+
+### `vindi_cobrancas`
+Uma linha por tentativa de cobrança (`assinatura_id`, `conta_id`, `vindi_transaction_id`, `status`: `pendente`/`aguardando_pagamento`/`aprovada`/`reprovada`/`erro`, `forma_pagamento`, `valor`, `tentativa`, `vencimento`, `pago_em`, `erro` e os payloads). O BackOffice só lê.
+
 ### `ferramenta_paginas_modelos`
 | Campo | Tipo | Descrição |
 |---|---|---|
@@ -201,6 +213,7 @@ Só leitura. `clientes.status`: 1 ativo, 0 inativo. `projetos.status`: 0 cancela
 
 | Data | Alteração |
 |---|---|
+| 2026-12-08 | Cobrança Vindi: criação idempotente de `vindi_config`, `vindi_assinaturas` e `vindi_cobrancas` (mesmo DDL da migration do painel); `contas.status` ganha `'inadimplente'`; o detalhe da conta grava `vindi_assinaturas` e `contas.plano_expirar`. |
 | 2026-12-08 | Dashboard da conta: leitura de `crm_funis`, `crm_leads`, `crm_negocios`, `ferramenta_paginas`, `contas.creditos` e das novas `usuarios_acessos` e `ia_uso` (criadas pelo painel). Nenhuma escrita. |
 | 2026-12-07 | Leitura de `websites`, `websites_paginas`, `websites_visitas`, `ferramenta_noticias` e `ferramenta_noticias_categorias` (módulos Websites e Notícias e blog). Nenhuma escrita. |
 | 2026-12-07 | `contas.status` ganha `'pendente'` (cadastro do site; filtro, badge e edição em Contas) e `contas_cadastros` (criada pelo painel) passa a ser lida no detalhe da conta. |

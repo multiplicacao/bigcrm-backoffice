@@ -10,6 +10,7 @@ const { attachAdmin, requireAdmin, querJson } = require('./middleware/auth');
 const formato = require('./config/formato');
 const { GRUPOS, grupoDe } = require('./config/menu');
 const rotulos = require('./config/rotulos');
+const { garantirTabelasVindi } = require('./config/vindiTabelas');
 
 if (!process.env.SESSION_SECRET) {
   console.error('SESSION_SECRET não definido. Configure a variável de ambiente antes de iniciar.');
@@ -65,6 +66,8 @@ app.use('/', require('./routes/projetos/detalhe'));
 app.use('/', require('./routes/tarefas/listar'));
 app.use('/', require('./routes/planos/listar'));
 app.use('/', require('./routes/pagamentos/listar'));
+app.use('/', require('./routes/pagamentos/vindi'));
+app.use('/', require('./routes/vindi/config'));
 app.use('/', require('./routes/websites/listar'));
 app.use('/', require('./routes/websites/detalhe'));
 app.use('/', require('./routes/noticias/listar'));
@@ -91,4 +94,7 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
+// Cria as tabelas da cobrança Vindi se ainda não existirem (idempotente; igual à migration do painel).
+garantirTabelasVindi().catch((err) => console.error('Falha ao garantir as tabelas da Vindi:', err.message));
+
 app.listen(PORT, () => console.log(`BigCRM BackOffice rodando em http://localhost:${PORT}`));

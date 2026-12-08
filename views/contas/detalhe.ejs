@@ -124,7 +124,7 @@
       </dl>
 
       <% if (conta.status === 'pendente') { %>
-        <div class="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning" role="status">Conta criada pelo cadastro do site e aguardando ativação: o login no painel fica bloqueado até o status mudar para Ativo.</div>
+        <div class="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning" role="status">Conta criada pelo cadastro do site e ainda sem a primeira mensalidade paga: o painel só abre a tela de pagamento. Ela vira Ativa sozinha quando o pagamento é aprovado (ou aqui, ao mudar o status).</div>
       <% } %>
 
       <% if (cadastro) { %>
@@ -168,6 +168,63 @@
   </div>
 
 </div>
+
+<% if (cobranca) {
+  var ass = cobranca.assinatura;
+  var rotSit = { ativa: 'Em cobrança', isenta: 'Isenta', cancelada: 'Fora da cobrança' };
+  var corSit = { ativa: 'badge-success', isenta: 'badge-info', cancelada: 'badge-muted' };
+  var stCob = { aprovada: ['Paga', 'badge-success'], pendente: ['Pendente', 'badge-warning'], aguardando_pagamento: ['Aguardando', 'badge-warning'], reprovada: ['Recusada', 'badge-danger'], erro: ['Erro', 'badge-danger'] };
+%>
+<div class="card mt-6">
+  <div class="card-header">
+    <h2 class="card-title">Cobrança (Vindi)</h2>
+    <a href="/pagamentos/vindi?q=<%= conta.id %>" class="text-xs text-primary hover:underline">Ver mensalidades</a>
+  </div>
+  <div class="card-body space-y-6">
+    <% if (!ass) { %>
+      <p class="rounded-md bg-muted px-4 py-3 text-sm text-muted-foreground">Esta conta ainda não entrou na cobrança: o painel não a bloqueia nem a avisa. Defina o próximo vencimento abaixo para começar a cobrar.</p>
+    <% } else { %>
+      <dl class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <div><dt class="text-muted-foreground">Situação</dt><dd><span class="badge <%= corSit[ass.status] || 'badge-muted' %>"><%= rotSit[ass.status] || ass.status %></span></dd></div>
+        <div><dt class="text-muted-foreground">Próximo vencimento</dt><dd class="font-medium"><%= ass.status === 'ativa' ? data(ass.proxima_cobranca_em) : '—' %><% if (ass.status === 'ativa' && ass.dias < 0) { %> <span class="text-destructive">(<%= -ass.dias %> dia(s) em atraso)</span><% } %></dd></div>
+        <div><dt class="text-muted-foreground">Última forma</dt><dd class="font-medium"><%= ass.forma_pagamento === 'cartao' ? 'Cartão' + (ass.card_final4 ? ' final ' + ass.card_final4 : '') : ass.forma_pagamento === 'pix' ? 'PIX' : '—' %></dd></div>
+        <div><dt class="text-muted-foreground">Último pagamento</dt><dd class="font-medium"><%= dataHora(ass.ultima_cobranca_em) %></dd></div>
+      </dl>
+      <% if (ass.ultimo_erro) { %><p class="text-sm text-destructive">Último erro: <%= ass.ultimo_erro %></p><% } %>
+    <% } %>
+
+    <form method="post" action="/contas/<%= conta.id %>/cobranca" class="grid grid-cols-1 items-end gap-4 sm:grid-cols-3" x-data="{ sit: '<%= ass ? ass.status : 'ativa' %>' }">
+      <div class="space-y-2">
+        <label for="cob-situacao" class="label">Situação</label>
+        <select id="cob-situacao" name="situacao" class="input" x-model="sit">
+          <option value="ativa">Em cobrança (define o vencimento)</option>
+          <option value="isenta">Isenta (nunca é cobrada nem bloqueada)</option>
+          <option value="cancelada">Fora da cobrança (nunca é bloqueada)</option>
+        </select>
+      </div>
+      <div class="space-y-2" x-show="sit === 'ativa'">
+        <label for="cob-venc" class="label">Próximo vencimento</label>
+        <input id="cob-venc" type="date" name="vencimento" class="input" :required="sit === 'ativa'" value="<%= ass && ass.status === 'ativa' ? new Date(ass.proxima_cobranca_em).toISOString().slice(0, 10) : '' %>">
+      </div>
+      <div><button type="submit" class="btn btn-primary">Salvar cobrança</button></div>
+      <p class="text-xs text-muted-foreground sm:col-span-3" x-show="sit === 'ativa'">O cliente usa normalmente até <strong><%= cobranca.tolerancia %> dia(s)</strong> depois do vencimento; a partir daí o painel só abre a tela de pagamento. O aviso de renovação aparece 5 dias antes. Não aceita vencimento já passado além da tolerância.</p>
+    </form>
+
+    <% if (cobranca.cobrancas.length) { %>
+      <div class="overflow-x-auto border-t pt-4">
+        <table class="tabela">
+          <thead><tr><th>Vencimento</th><th>Valor</th><th>Forma</th><th>Tent.</th><th>Status</th><th>Pago em</th></tr></thead>
+          <tbody>
+            <% cobranca.cobrancas.forEach(function (c) { var sc = stCob[c.status] || [c.status, 'badge-muted']; %>
+              <tr><td><%= data(c.vencimento) %></td><td class="font-medium"><%= moeda(c.valor) %></td><td><%= c.forma_pagamento === 'pix' ? 'PIX' : 'Cartão' %></td><td><%= c.tentativa %></td><td><span class="badge <%= sc[1] %>" title="<%= c.erro || '' %>"><%= sc[0] %></span></td><td class="text-muted-foreground"><%= c.pago_em ? dataHora(c.pago_em) : '—' %></td></tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+<% } %>
 
 <div class="card mt-6">
   <div class="card-header">

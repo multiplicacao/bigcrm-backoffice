@@ -14,11 +14,14 @@ const STATUS_USUARIO = [
   { id: -1, nome: 'Excluído', badge: 'badge-muted' },
 ];
 
-// contas.status (texto). 'pendente' = criada pelo cadastro do site (www.bigcrm.app.br/cadastro) e
-// ainda não ativada: o painel recusa o login. Qualquer outro valor que não 'ativo' é inativo.
+// contas.status (texto). 'pendente' = criada pelo cadastro do site (www.bigcrm.app.br/cadastro) e ainda sem a
+// primeira mensalidade paga: o painel só abre /pagamento (vira 'ativo' sozinho quando a Vindi aprova).
+// 'inadimplente' = passou da tolerância sem pagar: também só /pagamento. 'inativo' = desativada à mão.
+// Qualquer outro valor desconhecido conta como inativo.
 const STATUS_CONTA = [
   { id: 'ativo', nome: 'Ativo', badge: 'badge-success' },
   { id: 'pendente', nome: 'Pendente', badge: 'badge-warning' },
+  { id: 'inadimplente', nome: 'Inadimplente', badge: 'badge-danger' },
   { id: 'inativo', nome: 'Inativo', badge: 'badge-danger' },
 ];
 
@@ -60,7 +63,7 @@ function rotulo(lista, valor, padrao) {
 
 const perfil = (v) => rotulo(PERFIS, v);
 const statusUsuario = (v) => rotulo(STATUS_USUARIO, v, { id: v, nome: `Status ${v}`, badge: 'badge-muted' });
-const statusConta = (v) => rotulo(STATUS_CONTA, v, STATUS_CONTA[2]);
+const statusConta = (v) => rotulo(STATUS_CONTA, v, STATUS_CONTA.find((s) => s.id === 'inativo'));
 const statusCliente = (v) => rotulo(STATUS_CLIENTE, v);
 const statusProjeto = (v) => rotulo(STATUS_PROJETO, v, STATUS_PROJETO[1]);
 // Qualquer valor diferente de 1 é inativo, como no painel (w.status === 1 ? 'Ativo' : 'Inativo').

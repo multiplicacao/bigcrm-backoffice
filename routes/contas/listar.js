@@ -30,7 +30,8 @@ router.get('/contas', async (req, res) => {
   }
   if (status === 'ativo') where.push("c.status = 'ativo'");
   if (status === 'pendente') where.push("c.status = 'pendente'");
-  if (status === 'inativo') where.push("(c.status IS NULL OR c.status NOT IN ('ativo', 'pendente'))");
+  if (status === 'inadimplente') where.push("c.status = 'inadimplente'");
+  if (status === 'inativo') where.push("(c.status IS NULL OR c.status NOT IN ('ativo', 'pendente', 'inadimplente'))");
   const sqlWhere = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM contas c ${sqlWhere}`, params);

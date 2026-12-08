@@ -20,6 +20,7 @@ const GRUPOS = [
     itens: [
       { slug: 'planos', rotulo: 'Planos', href: '/planos', icone: 'package' },
       { slug: 'pagamentos', rotulo: 'Pagamentos', href: '/pagamentos', icone: 'card' },
+      { slug: 'vindi', rotulo: 'Cobrança Vindi', href: '/vindi', icone: 'landmark' },
     ],
   },
   {

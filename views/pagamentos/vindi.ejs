@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: 'Mensalidades (Vindi)', subtitulo: 'Cobranças feitas pelo painel: cartão e PIX', voltar: '/pagamentos', breadcrumb: [{ rotulo: 'Pagamentos', href: '/pagamentos' }, { rotulo: 'Vindi' }] }) %>
+
+<%
+  var ROT = { aprovada: ['Paga', 'badge-success'], pendente: ['Pendente', 'badge-warning'], aguardando_pagamento: ['Aguardando', 'badge-warning'], reprovada: ['Recusada', 'badge-danger'], erro: ['Erro', 'badge-danger'] };
+%>
+
+<div class="card">
+  <form method="get" action="/pagamentos/vindi" class="flex flex-wrap items-end gap-3 p-6 pb-4">
+    <div class="relative min-w-[220px] flex-1 sm:max-w-sm">
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"><%- include('../partials/icone', { nome: 'search' }) %></span>
+      <input type="search" name="q" value="<%= filtros.q %>" class="input pl-9" placeholder="Buscar por ID ou nome da conta..." aria-label="Buscar">
+    </div>
+    <select name="status" class="input w-auto" aria-label="Status">
+      <option value="">Todos os status</option>
+      <% statusDisponiveis.forEach(function (s) { %>
+        <option value="<%= s %>" <%= filtros.status === s ? 'selected' : '' %>><%= ROT[s][0] %></option>
+      <% }); %>
+    </select>
+    <button type="submit" class="btn btn-outline">Filtrar</button>
+    <% if (filtros.q || filtros.status) { %><a href="/pagamentos/vindi" class="btn btn-ghost">Limpar</a><% } %>
+  </form>
+
+  <% if (semTabela) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'As tabelas da Vindi ainda não existem no banco.', icone: 'card' }) %>
+  <% } else if (!cobrancas.length) { %>
+    <%- include('../partials/estado-vazio', { mensagem: 'Nenhuma mensalidade cobrada ainda.', icone: 'card' }) %>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tabela">
+        <thead><tr><th>Data</th><th>Conta</th><th>Vencimento</th><th>Valor</th><th>Forma</th><th>Tent.</th><th>Status</th><th>Pago em</th><th>Transação</th></tr></thead>
+        <tbody>
+          <% cobrancas.forEach(function (c) { var r = ROT[c.status] || [c.status, 'badge-muted']; %>
+            <tr>
+              <td class="text-muted-foreground"><%= dataHora(c.criado_em) %></td>
+              <td><a href="/contas/<%= c.conta_id %>" class="font-medium hover:text-primary"><%= c.conta_nome || ('#' + c.conta_id) %></a></td>
+              <td><%= data(c.vencimento) %></td>
+              <td class="font-medium"><%= moeda(c.valor) %></td>
+              <td><%= c.forma_pagamento === 'pix' ? 'PIX' : 'Cartão' %></td>
+              <td><%= c.tentativa %></td>
+              <td><span class="badge <%= r[1] %>" title="<%= c.erro || '' %>"><%= r[0] %></span></td>
+              <td class="text-muted-foreground"><%= c.pago_em ? dataHora(c.pago_em) : '—' %></td>
+              <td class="font-mono text-xs text-muted-foreground"><%= c.vindi_transaction_id || '—' %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+  <%- include('../partials/paginacao', { paginacao: paginacao, base: '/pagamentos/vindi', filtros: filtros }) %>
+</div>
+<%- include('../partials/footer') %>

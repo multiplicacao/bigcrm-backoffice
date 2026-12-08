@@ -38,7 +38,8 @@ bigcrm-backoffice/
 │   ├── projetos/{listar,detalhe}.js
 │   ├── tarefas/listar.js
 │   ├── planos/listar.js
-│   ├── pagamentos/listar.js
+│   ├── pagamentos/{listar,vindi}.js
+│   ├── vindi/config.js
 │   ├── websites/{listar,detalhe}.js
 │   ├── noticias/{listar,detalhe}.js
 │   ├── paginas-modelos/listar.js
@@ -120,3 +121,8 @@ bigcrm-backoffice/
 | `DB_PASS` | Senha do MySQL | sim |
 | `DB_NAME` | Banco (o mesmo do bigcrm-painel) | sim |
 | `SESSION_SECRET` | Segredo da sessão; sem ele o app não sobe | sim |
+| `VINDI_SECRETS_KEY` | 64 caracteres hex. Cifra os tokens da Vindi gravados em `/vindi`. **Tem de ser igual à do bigcrm-painel**, que os decifra para cobrar | para usar `/vindi` |
+| `VINDI_WEBHOOK_URL` | URL pública do webhook do painel (`https://<painel>/vindi/webhook`); só serve para `/vindi` mostrar a URL completa com o segredo | não |
+
+### Cobrança Vindi
+A cobrança acontece no bigcrm-painel (`/pagamento`); o BackOffice só a configura e acompanha. Na subida, `config/vindiTabelas.js` cria (se faltarem) as tabelas `vindi_config`, `vindi_assinaturas` e `vindi_cobrancas` com o mesmo DDL de `bigcrm-painel/migrations/20261208_vindi.sql` (cópia em `migrations/`; idempotente, então quem subir primeiro cria e o outro não altera nada). Isso permite cadastrar a Vindi aqui antes do deploy do painel. Se o DDL mudar, atualize **as duas** cópias.

@@ -414,6 +414,27 @@ const TABELAS = {
     cols: ['id bigint pk r', 'data_cadastro datetime r', 'conta bigint fk:contas r', 'usuario bigint fk:usuarios', 'plano int fk:contas_planos r', 'valor longtext r', 'metodo_pagamento longtext r', 'descricao longtext r', 'status longtext r'],
     notas: { status: 'texto livre PT/EN, sem diferenciar maiúsculas', valor: 'número guardado como texto' },
   },
+  vindi_config: {
+    d: 'contas', uso: 'LG', col: 1,
+    desc: 'Credenciais e regras da cobrança Vindi (linha única, id = 1). Os tokens ficam cifrados (AES-256-GCM, VINDI_SECRETS_KEY) e só o painel os decifra para cobrar.',
+    quem: 'BackOffice (grava) e painel (lê)', onde: 'vindi',
+    cols: ['id tinyint pk r', 'ambiente varchar(10) w', 'token_account_cifrado varchar(500) w', 'reseller_token_cifrado varchar(500) w', 'webhook_secret_cifrado varchar(500) w', 'dias_tolerancia int w', 'atualizado_em datetime r', 'atualizado_por varchar(120) w'],
+    notas: { ambiente: 'sandbox ou producao', dias_tolerancia: 'só para quem já é cliente; conta nova não tem' },
+  },
+  vindi_assinaturas: {
+    d: 'contas', uso: 'LG', col: 1,
+    desc: 'Situação de cobrança de cada conta. Sem linha, a conta ativa nunca é bloqueada. O BackOffice define o vencimento; o painel grava a forma de pagamento e os dados de cobrança.',
+    quem: 'BackOffice (status e vencimento) e painel', onde: 'contas/detalhe',
+    cols: ['id bigint pk r', 'conta_id bigint fk:contas r', 'forma_pagamento varchar(20) w', 'status varchar(20) w', 'dia_vencimento tinyint w', 'proxima_cobranca_em date w', 'tentativas_ciclo_atual tinyint w', 'ultima_cobranca_em datetime r', 'ultimo_erro varchar(500) r', 'card_bandeira varchar(20) r', 'card_final4 char(4) r'],
+    notas: { status: 'ativa, isenta ou cancelada', forma_pagamento: "'indefinida' quando criada pelo BackOffice" },
+  },
+  vindi_cobrancas: {
+    d: 'contas', uso: 'L', col: 1,
+    desc: 'Uma linha por tentativa de cobrança de mensalidade (cartão ou PIX), gravada pelo painel. O BackOffice só lista.',
+    quem: 'painel', onde: 'pagamentos/vindi, contas/detalhe',
+    cols: ['id bigint pk r', 'assinatura_id bigint fk:vindi_assinaturas r', 'conta_id bigint fk:contas r', 'vindi_transaction_id varchar(60) r', 'status varchar(20) r', 'forma_pagamento varchar(20) r', 'valor decimal(10,2) r', 'tentativa tinyint r', 'vencimento date r', 'pago_em datetime r', 'erro varchar(500) r'],
+    notas: { status: 'pendente, aguardando_pagamento, aprovada, reprovada ou erro' },
+  },
   contas_cadastros: {
     d: 'contas', uso: 'L', col: 0,
     desc: 'Cadastro de conta feito pelo wizard do site (www.bigcrm.app.br/cadastro). O BackOffice mostra no detalhe da conta.',

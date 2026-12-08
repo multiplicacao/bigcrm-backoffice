@@ -1,0 +1,106 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-header', { titulo: 'Cobrança Vindi', subtitulo: 'Credenciais e regras das mensalidades cobradas pelo painel' }) %>
+
+<div x-data="vindiTela()">
+  <% if (!cfg.cifraOk) { %>
+    <div class="mb-6 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">
+      A variável <span class="font-mono">VINDI_SECRETS_KEY</span> não está definida neste servidor (64 caracteres hex, igual à do painel). Sem ela não dá para gravar nem ler os tokens.
+    </div>
+  <% } %>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <form class="card lg:col-span-2" @submit.prevent="salvar()">
+      <div class="card-header"><h2 class="card-title">Credenciais</h2></div>
+      <div class="card-body space-y-4">
+        <p x-show="erroGeral" x-text="erroGeral" class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"></p>
+
+        <div class="space-y-2">
+          <label class="label" for="v-ambiente">Ambiente</label>
+          <select id="v-ambiente" x-model="form.ambiente" class="input" :class="erros.ambiente && 'input-erro'">
+            <option value="sandbox">Sandbox (testes, ninguém é cobrado de verdade)</option>
+            <option value="producao">Produção (cobra de verdade)</option>
+          </select>
+          <p class="campo-erro" x-show="erros.ambiente" x-text="erros.ambiente"></p>
+          <p class="text-xs text-warning" x-show="form.ambiente === 'producao'">Em produção, os tokens precisam ser os de produção da Vindi.</p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="label" for="v-token">Token da conta (token_account)</label>
+          <input id="v-token" x-model="form.token_account" class="input font-mono" autocomplete="off" spellcheck="false"
+                 :placeholder="cfg.tokenAccount ? 'Gravado: ' + cfg.tokenAccount + ' (deixe vazio para manter)' : 'Cole o token'"
+                 :class="erros.token_account && 'input-erro'">
+          <p class="campo-erro" x-show="erros.token_account" x-text="erros.token_account"></p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="label" for="v-reseller">Token do revendedor (reseller_token)</label>
+          <input id="v-reseller" x-model="form.reseller_token" class="input font-mono" autocomplete="off" spellcheck="false"
+                 :placeholder="cfg.resellerToken ? 'Gravado: ' + cfg.resellerToken + ' (deixe vazio para manter)' : 'Cole o token'"
+                 :class="erros.reseller_token && 'input-erro'">
+          <p class="campo-erro" x-show="erros.reseller_token" x-text="erros.reseller_token"></p>
+          <p class="text-xs text-muted-foreground">Os tokens são gravados cifrados e nunca voltam para esta tela.</p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="label" for="v-dias">Dias de tolerância após o vencimento</label>
+          <input id="v-dias" type="number" min="0" max="30" step="1" x-model="form.dias_tolerancia" class="input w-32" :class="erros.dias_tolerancia && 'input-erro'">
+          <p class="campo-erro" x-show="erros.dias_tolerancia" x-text="erros.dias_tolerancia"></p>
+          <p class="text-xs text-muted-foreground">Vale só para quem já é cliente e renova. Vence dia 10 com 2 dias: usa até o dia 12 e, no dia 13, só vê a tela de pagamento. Conta nova não tem tolerância.</p>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm" x-show="cfg.temSegredo">
+          <input type="checkbox" x-model="form.gerar_segredo"> Gerar um novo segredo do webhook (a URL abaixo muda e precisa ser cadastrada de novo)
+        </label>
+
+        <button type="submit" class="btn btn-primary" :disabled="salvando || !cfg.cifraOk" x-text="salvando ? 'Salvando...' : 'Salvar'"></button>
+        <p class="text-xs text-muted-foreground" x-show="cfg.atualizadoEm">Última alteração: <span x-text="new Date(cfg.atualizadoEm).toLocaleString('pt-BR')"></span><span x-show="cfg.atualizadoPor"> por <span x-text="cfg.atualizadoPor"></span></span></p>
+      </div>
+    </form>
+
+    <div class="card self-start">
+      <div class="card-header"><h2 class="card-title">Webhook</h2></div>
+      <div class="card-body space-y-3 text-sm">
+        <p class="text-muted-foreground">A Vindi avisa o painel quando um PIX é pago. A URL leva um segredo próprio; o painel sempre reconfirma o status na API antes de liberar uma conta.</p>
+        <template x-if="cfg.urlWebhook">
+          <div class="space-y-2">
+            <input class="input font-mono text-xs" readonly :value="cfg.urlWebhook" @focus="$event.target.select()">
+            <p class="text-xs text-muted-foreground">O painel monta e envia esta URL em cada cobrança; não precisa cadastrar no painel da Vindi.</p>
+          </div>
+        </template>
+        <template x-if="!cfg.urlWebhook">
+          <p class="rounded-md bg-warning/10 px-3 py-2 text-warning">
+            <span x-show="!cfg.temSegredo">Ainda não há segredo: marque a opção de gerar e salve.</span>
+            <span x-show="cfg.temSegredo && !cfg.urlWebhookBase">Defina <span class="font-mono">VINDI_WEBHOOK_URL</span> neste servidor para ver a URL completa.</span>
+          </p>
+        </template>
+        <p class="text-xs text-muted-foreground" x-show="!cfg.temSegredo">O segredo é gerado na primeira vez que você salva com a opção marcada.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function vindiTela() {
+    return {
+      cfg: <%- jsonSeguro(cfg) %>,
+      form: { ambiente: <%- jsonSeguro(cfg.ambiente) %>, token_account: '', reseller_token: '', dias_tolerancia: <%- jsonSeguro(cfg.diasTolerancia) %>, gerar_segredo: <%- cfg.temSegredo ? 'false' : 'true' %> },
+      erros: {},
+      erroGeral: '',
+      salvando: false,
+      async salvar() {
+        this.salvando = true; this.erros = {}; this.erroGeral = '';
+        const r = await api('/vindi', { method: 'PUT', body: this.form });
+        this.salvando = false;
+        if (!r.ok) {
+          this.erros = r.dados.erros || {};
+          this.erroGeral = r.dados.erros ? '' : (r.dados.erro || 'Não foi possível salvar.');
+          return;
+        }
+        this.cfg = r.dados.cfg;
+        this.form.token_account = ''; this.form.reseller_token = ''; this.form.gerar_segredo = false;
+        Alpine.store('toast').ok('Configuração salva.');
+      },
+    };
+  }
+</script>
+<%- include('../partials/footer') %>

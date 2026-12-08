@@ -1,6 +1,6 @@
 # Documentação — bigcrm-backoffice
 
-BackOffice do Big CRM: painel interno da equipe para administrar as **contas** (empresas clientes) e os dados delas (**usuários**, **clientes**, **projetos**, **tarefas**), **planos**, **pagamentos**, **websites** e **notícias/blog** das contas, **modelos de páginas**, o **SAC** (chamados e situações) e o próprio acesso (**administradores**, **acessos**, **sessões ativas**). Cobre as 25 tabelas que o BackOffice usa, no mesmo visual do `bigcrm-painel`.
+BackOffice do Big CRM: painel interno da equipe para administrar as **contas** (empresas clientes) e os dados delas (**usuários**, **clientes**, **projetos**, **tarefas**), **planos**, **pagamentos**, **websites** e **notícias/blog** das contas, **modelos de páginas**, o **SAC** (chamados e situações) e o próprio acesso (**administradores**, **acessos**, **sessões ativas**). Cobre as 28 tabelas (incluindo as 3 da cobrança Vindi) que o BackOffice usa, no mesmo visual do `bigcrm-painel`.
 
 Substitui o BackOffice antigo feito no Lovable (`C:\Node\bigcrm-back`, rotas `/back/*`), com as mesmas telas, agora em Node.js + Express + EJS + Alpine.js e lendo o **mesmo banco MySQL do bigcrm-painel**.
 
@@ -25,7 +25,8 @@ Substitui o BackOffice antigo feito no Lovable (`C:\Node\bigcrm-back`, rotas `/b
 | Dashboard | Leitura | [modulos/dashboard.md](modulos/dashboard.md) |
 | Contas | CRUD real (sem criação), edição em rota própria; detalhe com dashboard da conta | [modulos/contas.md](modulos/contas.md) |
 | Planos | CRUD real, criar/editar em modal | [modulos/planos.md](modulos/planos.md) |
-| Pagamentos | Leitura | [modulos/pagamentos.md](modulos/pagamentos.md) |
+| Pagamentos | Leitura (histórico antigo e mensalidades da Vindi) | [modulos/pagamentos.md](modulos/pagamentos.md) |
+| Cobrança Vindi | Ação pontual (configuração) | [modulos/vindi.md](modulos/vindi.md) |
 | Websites | Leitura (lista e detalhe, com prévia das páginas em modal) | [modulos/websites.md](modulos/websites.md) |
 | Notícias e blog | Leitura (lista e detalhe) | [modulos/noticias.md](modulos/noticias.md) |
 | Modelos de páginas | CRUD real, criar/editar/excluir em modal | [modulos/paginas-modelos.md](modulos/paginas-modelos.md) |

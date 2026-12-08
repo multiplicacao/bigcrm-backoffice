@@ -21,6 +21,8 @@ Planejado antes de qualquer rota, a partir do BackOffice antigo (`C:\Node\bigcrm
 | Tarefas | `/tarefas` | Leitura | — | `routes/tarefas/listar.js` | `tarefas/listar.ejs` |
 | Planos | `/planos` | CRUD real | **Modal** (`POST /planos`, `PUT /planos/:id`) | `routes/planos/listar.js` | `planos/listar.ejs` |
 | Pagamentos | `/pagamentos` | Leitura | — | `routes/pagamentos/listar.js` | `pagamentos/listar.ejs` |
+| Mensalidades (Vindi) | `/pagamentos/vindi` | Leitura | — | `routes/pagamentos/vindi.js` | `pagamentos/vindi.ejs` |
+| Cobrança Vindi | `/vindi` | Ação pontual | Formulário na própria página (`PUT /vindi`, JSON) | `routes/vindi/config.js` | `vindi/config.ejs` |
 | Websites | `/websites` | Leitura | — (o painel cria e edita) | `routes/websites/listar.js` | `websites/listar.ejs` |
 | Detalhe do website | `/websites/:id` | Leitura | — Prévia do HTML de cada página em **modal** (`GET /websites/:id/paginas/:paginaId`, JSON) | `routes/websites/detalhe.js` | `websites/detalhe.ejs` |
 | Notícias e blog | `/noticias` | Leitura | — (o painel cria e edita) | `routes/noticias/listar.js` | `noticias/listar.ejs` |
@@ -95,6 +97,10 @@ Linhas tracejadas abrem um modal ou fazem uma chamada `fetch` sem sair da tela.
 | POST | `/planos` | JSON `{ plano }` | planos | admin |
 | PUT | `/planos/:id` | JSON `{ plano }` | planos | admin |
 | GET | `/pagamentos?q=&status=&pag=` | página | pagamentos | admin |
+| GET | `/pagamentos/vindi?q=&status=&pag=` | página | pagamentos | admin |
+| GET | `/vindi` | página | vindi | admin |
+| PUT | `/vindi` | JSON `{ cfg }` (422 com `erros` por campo) | vindi | admin |
+| POST | `/contas/:id/cobranca` | redireciona para `/contas/:id?salvo=1` ou volta à página com erro | contas | admin |
 | GET | `/websites?q=&conta=&status=&pag=` | página | websites | admin |
 | GET | `/websites/:id/paginas/:paginaId` | JSON `{ pagina }` (HTML para a prévia) | websites | admin |
 | GET | `/websites/:id` | página | websites | admin |
@@ -142,6 +148,7 @@ Definido uma vez em `config/menu.js` (`GRUPOS`), usado pela sidebar, pelo caminh
 | Clientes Big CRM | Tarefas | `tarefas` | `/tarefas` |
 | Financeiro | Planos | `planos` | `/planos` |
 | Financeiro | Pagamentos | `pagamentos` | `/pagamentos` |
+| Financeiro | Cobrança Vindi | `vindi` | `/vindi` |
 | Conteúdo | Websites | `websites` | `/websites` |
 | Conteúdo | Notícias e blog | `noticias` | `/noticias` |
 | Conteúdo | Modelos de páginas | `paginas-modelos` | `/paginas-modelos` |

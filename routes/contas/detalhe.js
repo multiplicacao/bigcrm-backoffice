@@ -1,6 +1,6 @@
 // Detalhe da conta (rota própria): dashboard (indicadores, negócios, últimos logins, créditos e custo
 // da IA), dados, cadastro pelo site, usuários, projetos e clientes; edição de plano e status (ativar
-// uma conta 'pendente' libera o login no painel).
+// uma conta 'pendente' libera o login no painel) e da cobrança Vindi (assinatura: vencimento e situação).
 const express = require('express');
 const pool = require('../../config/db');
 const { STATUS_CONTA } = require('../../config/rotulos');
@@ -111,8 +111,31 @@ async function carregar(id) {
     pool.query('SELECT id, nome FROM contas_planos ORDER BY valor, id'),
   ]);
 
-  const [cadastro, painel] = await Promise.all([carregarCadastro(id), carregarPainel(id)]);
-  return { conta, usuarios, projetos, clientes, totais, planos, cadastro, painel };
+  const [cadastro, painel, cobranca] = await Promise.all([carregarCadastro(id), carregarPainel(id), carregarCobranca(id)]);
+  return { conta, usuarios, projetos, clientes, totais, planos, cadastro, painel, cobranca };
+}
+
+// Cobrança Vindi da conta (vindi_assinaturas / vindi_cobrancas, criadas pelo painel ou por config/vindiTabelas.js).
+// Sem linha de assinatura = conta ainda fora da cobrança: o painel nunca a bloqueia.
+async function carregarCobranca(id) {
+  try {
+    const [[assinatura]] = await pool.query(
+      `SELECT status, forma_pagamento, card_bandeira, card_final4, proxima_cobranca_em, ultima_cobranca_em, ultimo_erro,
+              DATEDIFF(proxima_cobranca_em, CURDATE()) AS dias
+       FROM vindi_assinaturas WHERE conta_id = ?`,
+      [id]
+    );
+    const [cobrancas] = await pool.query(
+      `SELECT id, vencimento, valor, forma_pagamento, status, tentativa, pago_em, erro, criado_em
+       FROM vindi_cobrancas WHERE conta_id = ? ORDER BY id DESC LIMIT 10`,
+      [id]
+    );
+    const [[{ tolerancia }]] = await pool.query('SELECT dias_tolerancia AS tolerancia FROM vindi_config WHERE id = 1');
+    return { assinatura: assinatura || null, cobrancas, tolerancia: tolerancia ?? 2 };
+  } catch (err) {
+    if (err.code === 'ER_NO_SUCH_TABLE') return null;
+    throw err;
+  }
 }
 
 // Dados do cadastro feito pelo site (contas_cadastros, criada pelo bigcrm-painel). Conta antiga ou
@@ -163,6 +186,44 @@ router.post('/contas/:id', async (req, res, next) => {
   if (!STATUS_CONTA.some((s) => s.id === status)) return renderizar(res.status(400), dados, { erro: 'Selecione um status válido.' });
 
   await pool.query('UPDATE contas SET plano = ?, status = ? WHERE id = ?', [plano, status, id]);
+  res.redirect(`/contas/${id}?salvo=1`);
+});
+
+// Cobrança da conta: define o vencimento (situação 'ativa'), isenta ou tira da cobrança ('cancelada').
+// Só abre/atualiza a linha de vindi_assinaturas; quem cobra é o painel. Por segurança, não aceita vencimento
+// já passado além da tolerância (a conta seria bloqueada na hora).
+router.post('/contas/:id/cobranca', async (req, res, next) => {
+  const id = parseInt(req.params.id, 10);
+  if (!id) return next();
+  const dados = await carregar(id);
+  if (!dados) return next();
+  if (!dados.cobranca) return renderizar(res.status(400), dados, { erro: 'As tabelas da cobrança Vindi ainda não existem no banco.' });
+
+  const situacao = String(req.body.situacao || '');
+  if (!['ativa', 'isenta', 'cancelada'].includes(situacao)) return renderizar(res.status(400), dados, { erro: 'Escolha a situação da cobrança.' });
+
+  let vencimento = null;
+  if (situacao === 'ativa') {
+    vencimento = String(req.body.vencimento || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(vencimento) || Number.isNaN(new Date(vencimento).getTime())) return renderizar(res.status(400), dados, { erro: 'Informe a data do próximo vencimento.' });
+    const [[{ dias }]] = await pool.query('SELECT DATEDIFF(?, CURDATE()) AS dias', [vencimento]);
+    if (dias < -dados.cobranca.tolerancia) {
+      return renderizar(res.status(400), dados, { erro: `Esse vencimento já passou da tolerância (${dados.cobranca.tolerancia} dia(s)): a conta seria bloqueada agora. Escolha uma data de hoje em diante, ou dos últimos ${dados.cobranca.tolerancia} dia(s).` });
+    }
+  }
+  const dataVenc = vencimento || null;
+  await pool.query(
+    `INSERT INTO vindi_assinaturas (conta_id, forma_pagamento, status, dia_vencimento, proxima_cobranca_em)
+     VALUES (?, 'indefinida', ?, DAY(COALESCE(?, CURDATE())), COALESCE(?, CURDATE()))
+     ON DUPLICATE KEY UPDATE status = VALUES(status), tentativas_ciclo_atual = 0,
+       dia_vencimento = IF(? IS NULL, dia_vencimento, VALUES(dia_vencimento)),
+       proxima_cobranca_em = IF(? IS NULL, proxima_cobranca_em, VALUES(proxima_cobranca_em))`,
+    [id, situacao, dataVenc, dataVenc, dataVenc, dataVenc]
+  );
+  // Mantém o espelho de contas.plano_expirar (o painel faz o mesmo ao aprovar um pagamento) e, se a conta estava
+  // bloqueada por falta de pagamento, a reativa quando a nova situação a deixa em dia ou isenta.
+  if (situacao === 'ativa') await pool.query('UPDATE contas SET plano_expirar = ? WHERE id = ?', [vencimento, id]);
+  if (situacao !== 'cancelada') await pool.query("UPDATE contas SET status = 'ativo' WHERE id = ? AND status = 'inadimplente'", [id]);
   res.redirect(`/contas/${id}?salvo=1`);
 });
 
