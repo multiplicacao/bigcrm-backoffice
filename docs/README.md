@@ -1,6 +1,6 @@
 # Documentação — bigcrm-backoffice
 
-BackOffice do Big CRM: painel interno da equipe para administrar as **contas** (empresas clientes) e os dados delas (**usuários**, **clientes**, **projetos**, **tarefas**), **planos**, **pagamentos**, **websites** e **notícias/blog** das contas, **modelos de páginas**, o **SAC** (chamados e situações) e o próprio acesso (**administradores**, **acessos**, **sessões ativas**). Cobre as 19 tabelas que o BackOffice usa, no mesmo visual do `bigcrm-painel`.
+BackOffice do Big CRM: painel interno da equipe para administrar as **contas** (empresas clientes) e os dados delas (**usuários**, **clientes**, **projetos**, **tarefas**), **planos**, **pagamentos**, **websites** e **notícias/blog** das contas, **modelos de páginas**, o **SAC** (chamados e situações) e o próprio acesso (**administradores**, **acessos**, **sessões ativas**). Cobre as 25 tabelas que o BackOffice usa, no mesmo visual do `bigcrm-painel`.
 
 Substitui o BackOffice antigo feito no Lovable (`C:\Node\bigcrm-back`, rotas `/back/*`), com as mesmas telas, agora em Node.js + Express + EJS + Alpine.js e lendo o **mesmo banco MySQL do bigcrm-painel**.
 
@@ -23,7 +23,7 @@ Substitui o BackOffice antigo feito no Lovable (`C:\Node\bigcrm-back`, rotas `/b
 |---|---|---|
 | Login | Ação pontual | [modulos/login.md](modulos/login.md) |
 | Dashboard | Leitura | [modulos/dashboard.md](modulos/dashboard.md) |
-| Contas | CRUD real (sem criação), edição em rota própria | [modulos/contas.md](modulos/contas.md) |
+| Contas | CRUD real (sem criação), edição em rota própria; detalhe com dashboard da conta | [modulos/contas.md](modulos/contas.md) |
 | Planos | CRUD real, criar/editar em modal | [modulos/planos.md](modulos/planos.md) |
 | Pagamentos | Leitura | [modulos/pagamentos.md](modulos/pagamentos.md) |
 | Websites | Leitura (lista e detalhe, com prévia das páginas em modal) | [modulos/websites.md](modulos/websites.md) |

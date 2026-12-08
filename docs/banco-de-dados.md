@@ -18,6 +18,13 @@ Vínculos lógicos (coluna com o id). As tabelas herdadas quase não têm FK rea
 erDiagram
     contas_planos ||--o{ contas : "plano"
     contas ||--o| contas_cadastros : "conta"
+    contas ||--o{ crm_funis : "conta"
+    contas ||--o{ crm_leads : "conta"
+    contas ||--o{ crm_negocios : "conta"
+    contas ||--o{ ferramenta_paginas : "conta"
+    contas ||--o{ usuarios_acessos : "conta"
+    usuarios ||--o{ usuarios_acessos : "usuario"
+    contas ||--o{ ia_uso : "conta"
     contas ||--o{ usuarios : "conta"
     contas ||--o{ projetos : "conta"
     contas ||--o{ clientes : "conta"
@@ -50,6 +57,10 @@ erDiagram
 | `contas` | ✔ | `plano`, `status` | dashboard, contas, pagamentos, sac |
 | `contas_planos` | ✔ | insert/update | planos, contas, dashboard, pagamentos |
 | `contas_cadastros` | ✔ | — | contas/detalhe |
+| `crm_funis`, `crm_leads`, `crm_negocios` | ✔ | — | contas/detalhe (dashboard) |
+| `ferramenta_paginas` | ✔ | — | contas/detalhe (dashboard: contagem) |
+| `usuarios_acessos` | ✔ | — | contas/detalhe (últimos logins) |
+| `ia_uso` | ✔ | — | contas/detalhe (créditos e custo da IA) |
 | `contas_pagamentos` | ✔ | — | pagamentos |
 | `usuarios` | ✔ | `perfil`, `status` | usuarios, dashboard (total), contas/detalhe, sac |
 | `projetos` | ✔ | — | projetos, clientes/detalhe, tarefas, dashboard (total), contas/detalhe |
@@ -83,6 +94,15 @@ A empresa cliente (tenant) do Big CRM.
 | `chave_unica` | texto | exibição (slug das landing pages do painel) |
 
 As demais colunas (`ferramenta_*`, `tema_*`, `bloquear_painel`, `creditos`…) são do painel e o BackOffice não as usa.
+
+### `crm_funis`, `crm_leads`, `crm_negocios`, `ferramenta_paginas`
+Só leitura, para o dashboard da conta. `crm_funis.status`: 1 ativo, 0 inativo. `crm_negocios.status`: 0 em aberto, 1 ganho, 2 perdido; `valor` (numérico) somado como `DECIMAL(15,2)`; ganho no mês pela `negocio_ganho_data`. `ferramenta_paginas` são as landing pages do painel (só contadas).
+
+### `usuarios_acessos`
+Criada pelo bigcrm-painel (`migrations/20261208_usuarios_acessos.sql`): uma linha por login no painel. `id, usuario, conta, data_acesso, ip, navegador, sistema_operacional, dispositivo, user_agent`. O BackOffice mostra os 10 últimos da conta. Sem histórico anterior ao deploy do painel; se a tabela não existir, o card avisa.
+
+### `ia_uso`
+Criada pelo bigcrm-painel (`migrations/20261208_ia_uso.sql`): uma linha por resposta da API do Claude (hoje, geração de landing page). `id, conta, usuario, data_cadastro, recurso, referencia, modelo, input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, custo_usd, creditos, stop_reason, usage_json`. `custo_usd` é estimado pelo painel (`config/claude.js`, tabela de preços por modelo); `creditos` é o que ficou debitado (0 quando devolvido). O saldo fica em `contas.creditos`. Se a tabela não existir, o card avisa.
 
 ### `contas_cadastros`
 Criada pelo bigcrm-painel (`migrations/20261207_contas_cadastros.sql`), gravada pelo cadastro do site (`POST /site/cadastro`). O BackOffice só lê, no detalhe da conta.
@@ -181,6 +201,7 @@ Só leitura. `clientes.status`: 1 ativo, 0 inativo. `projetos.status`: 0 cancela
 
 | Data | Alteração |
 |---|---|
+| 2026-12-08 | Dashboard da conta: leitura de `crm_funis`, `crm_leads`, `crm_negocios`, `ferramenta_paginas`, `contas.creditos` e das novas `usuarios_acessos` e `ia_uso` (criadas pelo painel). Nenhuma escrita. |
 | 2026-12-07 | Leitura de `websites`, `websites_paginas`, `websites_visitas`, `ferramenta_noticias` e `ferramenta_noticias_categorias` (módulos Websites e Notícias e blog). Nenhuma escrita. |
 | 2026-12-07 | `contas.status` ganha `'pendente'` (cadastro do site; filtro, badge e edição em Contas) e `contas_cadastros` (criada pelo painel) passa a ser lida no detalhe da conta. |
 | 2026-12-06 | Telas para as 13 tabelas: `usuarios` passa a receber escrita de `perfil`/`status`; `sac_chamados_situacoes` ganha cadastro (insert/update/delete); `backoffice_sessoes` ganha leitura e exclusão (sessões ativas) e metadados `ip`/`navegador`/`inicio`. |

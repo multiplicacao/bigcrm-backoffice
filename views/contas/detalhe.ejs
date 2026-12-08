@@ -9,8 +9,110 @@
   <div class="mb-6 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert"><%= erro %></div>
 <% } %>
 
-<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-  <div class="card lg:col-span-2">
+<%
+  var cg = painel.contagens, ng = painel.negocios, ia = painel.ia;
+  var num = function (v) { return Number(v || 0).toLocaleString('pt-BR'); };
+  var usd = function (v) { return 'US$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var ganhos = Number(ng.ganhos || 0), perdidos = Number(ng.perdidos || 0);
+  var conversao = ganhos + perdidos ? Math.round(ganhos / (ganhos + perdidos) * 100) : null;
+  var indicadores = [
+    { rotulo: 'Funis', valor: cg.funis, extra: num(cg.funis_ativos) + ' ativos', icone: 'filter', cor: 'bg-primary/10 text-primary' },
+    { rotulo: 'Leads', valor: cg.leads, extra: '+' + num(cg.leads_recentes) + ' em ' + painel.diasRecentes + ' dias', icone: 'target', cor: 'bg-info/10 text-info' },
+    { rotulo: 'Clientes', valor: totais.clientes, extra: 'Ver lista', href: '/clientes?conta=' + conta.id, icone: 'contact', cor: 'bg-warning/10 text-warning' },
+    { rotulo: 'Usuários', valor: usuarios.length, extra: 'Gerenciar', href: '/usuarios?conta=' + conta.id + '&status=todos', icone: 'users', cor: 'bg-success/10 text-success' },
+    { rotulo: 'Websites', valor: cg.websites, extra: 'Ver sites', href: '/websites?conta=' + conta.id, icone: 'globe', cor: 'bg-primary/10 text-primary' },
+    { rotulo: 'Páginas', valor: cg.paginas, extra: num(cg.paginas_sites) + ' nos websites', icone: 'layout', cor: 'bg-info/10 text-info' },
+    { rotulo: 'Notícias', valor: cg.noticias, extra: 'Ver notícias', href: '/noticias?conta=' + conta.id, icone: 'newspaper', cor: 'bg-warning/10 text-warning' },
+    { rotulo: 'Acessos aos sites', valor: cg.acessos, extra: num(cg.acessos_recentes) + ' em ' + painel.diasRecentes + ' dias', icone: 'eye', cor: 'bg-success/10 text-success' }
+  ];
+%>
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+  <% indicadores.forEach(function (c) { %>
+    <div class="card flex items-center gap-4 p-5">
+      <span class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-md sm:flex <%= c.cor %>"><%- include('../partials/icone', { nome: c.icone, classe: 'h-5 w-5' }) %></span>
+      <div class="min-w-0">
+        <p class="text-2xl font-bold"><%= num(c.valor) %></p>
+        <p class="text-sm text-muted-foreground"><%= c.rotulo %></p>
+        <% if (c.href) { %><a class="text-xs text-primary hover:underline" href="<%= c.href %>"><%= c.extra %></a><% } else { %><p class="text-xs text-muted-foreground"><%= c.extra %></p><% } %>
+      </div>
+    </div>
+  <% }); %>
+</div>
+
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Negócios</h2><span class="badge badge-success"><%= num(ganhos) %> ganho<%= ganhos === 1 ? '' : 's' %></span></div>
+    <div class="card-body space-y-5">
+      <div>
+        <p class="text-sm text-muted-foreground">Valor ganho (total)</p>
+        <p class="text-2xl font-bold text-success"><%= moeda(ng.valor_ganho) %></p>
+      </div>
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-muted-foreground">Ganhos no mês</dt><dd class="font-medium"><%= num(ng.ganhos_mes) %> · <%= moeda(ng.valor_ganho_mes) %></dd></div>
+        <div><dt class="text-muted-foreground">Ticket médio</dt><dd class="font-medium"><%= ganhos ? moeda(Number(ng.valor_ganho) / ganhos) : '—' %></dd></div>
+        <div><dt class="text-muted-foreground">Em aberto</dt><dd class="font-medium"><%= num(ng.abertos) %> · <%= moeda(ng.valor_aberto) %></dd></div>
+        <div><dt class="text-muted-foreground">Perdidos</dt><dd class="font-medium"><%= num(perdidos) %></dd></div>
+      </dl>
+      <div>
+        <div class="flex items-baseline justify-between text-sm"><span class="text-muted-foreground">Taxa de conversão</span><span class="font-medium"><%= conversao === null ? '—' : conversao + '%' %></span></div>
+        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-success" style="width: <%= conversao || 0 %>%"></div></div>
+        <p class="mt-1 text-xs text-muted-foreground">ganhos ÷ (ganhos + perdidos)</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Créditos e IA</h2><span class="text-xs text-muted-foreground">API do Claude</span></div>
+    <div class="card-body space-y-5">
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-muted-foreground">Saldo de créditos</dt><dd class="text-2xl font-bold"><%= num(cg.creditos) %></dd></div>
+        <div><dt class="text-muted-foreground">Créditos usados</dt><dd class="text-2xl font-bold"><%= num(ia.creditos) %></dd></div>
+        <div><dt class="text-muted-foreground">Custo da API (total)</dt><dd class="font-medium"><%= usd(ia.custo) %></dd></div>
+        <div><dt class="text-muted-foreground">Custo no mês</dt><dd class="font-medium"><%= usd(ia.custo_mes) %> · <%= num(ia.creditos_mes) %> créd.</dd></div>
+        <div><dt class="text-muted-foreground">Gerações</dt><dd class="font-medium"><%= num(ia.usos) %></dd></div>
+        <div><dt class="text-muted-foreground">Tokens (entrada / saída)</dt><dd class="font-medium"><%= num(ia.tokens_entrada) %> / <%= num(ia.tokens_saida) %></dd></div>
+      </dl>
+      <% if (!ia.existe) { %>
+        <p class="text-xs text-muted-foreground">O registro de uso da IA (tabela <code>ia_uso</code>) começa quando o painel com essa versão estiver no ar.</p>
+      <% } else if (ia.ultimos.length) { %>
+        <ul class="space-y-2 border-t pt-4 text-xs">
+          <% ia.ultimos.forEach(function (u) { %>
+            <li class="flex items-center justify-between gap-3">
+              <span class="min-w-0 truncate"><span class="font-medium"><%= dataHora(u.data_cadastro) %></span> <span class="text-muted-foreground">· <%= u.usuario_nome || '—' %> · <%= u.modelo || '—' %></span></span>
+              <span class="shrink-0 tabular-nums <%= Number(u.creditos) ? '' : 'text-muted-foreground' %>"><%= usd(u.custo_usd) %><%= Number(u.creditos) ? '' : ' · devolvido' %></span>
+            </li>
+          <% }); %>
+        </ul>
+      <% } else { %>
+        <p class="text-xs text-muted-foreground">Nenhum uso da IA registrado.</p>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Últimos logins</h2><span class="text-xs text-muted-foreground">painel</span></div>
+    <% if (!painel.logins.existe) { %>
+      <%- include('../partials/estado-vazio', { mensagem: 'O registro de logins (tabela usuarios_acessos) começa quando o painel com essa versão estiver no ar.', icone: 'history' }) %>
+    <% } else if (!painel.logins.lista.length) { %>
+      <%- include('../partials/estado-vazio', { mensagem: 'Nenhum login registrado ainda.', icone: 'history' }) %>
+    <% } else { %>
+      <ul class="card-body divide-y text-sm">
+        <% painel.logins.lista.forEach(function (l) { %>
+          <li class="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
+            <div class="min-w-0">
+              <p class="truncate font-medium"><%= l.nome || ('#' + l.usuario) %></p>
+              <p class="truncate text-xs text-muted-foreground"><%= [l.navegador, l.sistema_operacional, l.dispositivo].filter(Boolean).join(' · ') || '—' %><%= l.ip ? ' · ' + l.ip : '' %></p>
+            </div>
+            <span class="shrink-0 text-xs text-muted-foreground"><%= dataHora(l.data_acesso) %></span>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </div>
+</div>
+
+<div class="mt-6">
+  <div class="card">
     <div class="card-header"><h2 class="card-title">Informações da conta</h2></div>
     <div class="card-body space-y-6">
       <dl class="grid grid-cols-2 gap-4 text-sm">
@@ -65,21 +167,6 @@
     </div>
   </div>
 
-  <div class="space-y-4">
-    <% [
-      { rotulo: 'Usuários', valor: usuarios.length, icone: 'users', cor: 'bg-primary/10 text-primary' },
-      { rotulo: 'Projetos', valor: totais.projetos, icone: 'folder', cor: 'bg-info/10 text-info' },
-      { rotulo: 'Clientes', valor: totais.clientes, icone: 'building', cor: 'bg-warning/10 text-warning' }
-    ].forEach(function (c) { %>
-      <div class="card flex items-center gap-4 p-5">
-        <span class="flex h-10 w-10 items-center justify-center rounded-md <%= c.cor %>"><%- include('../partials/icone', { nome: c.icone, classe: 'h-5 w-5' }) %></span>
-        <div>
-          <p class="text-2xl font-bold"><%= Number(c.valor || 0).toLocaleString('pt-BR') %></p>
-          <p class="text-sm text-muted-foreground"><%= c.rotulo %></p>
-        </div>
-      </div>
-    <% }); %>
-  </div>
 </div>
 
 <div class="card mt-6">

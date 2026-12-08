@@ -251,7 +251,7 @@
       </div>
       <div class="card sistema">
         <h3>bigcrm-backoffice <span class="pill">equipe Big CRM</span></h3>
-        <p class="muted" style="font-size:.85rem">Não altera a estrutura. Lê 19 tabelas e grava só o necessário (websites, páginas, visitas e notícias são só leitura):</p>
+        <p class="muted" style="font-size:.85rem">Não altera a estrutura. Lê 25 tabelas e grava só o necessário (websites, páginas, visitas e notícias são só leitura):</p>
         <ul>
           <li><code>contas</code>: só <code>plano</code> e <code>status</code></li>
           <li><code>contas_planos</code>: cria e edita planos</li>
@@ -282,7 +282,7 @@
   <section id="er">
     <div class="sec-cab">
       <h2>2 · Diagrama de relacionamentos</h2>
-      <p class="muted">As 19 tabelas que o BackOffice usa. Cada linha liga a coluna que guarda o id (lado ●) à tabela de origem (lado ▶). Passe o mouse numa tabela para ver só as ligações dela; clique para abrir o dicionário.</p>
+      <p class="muted">As 25 tabelas que o BackOffice usa. Cada linha liga a coluna que guarda o id (lado ●) à tabela de origem (lado ▶). Passe o mouse numa tabela para ver só as ligações dela; clique para abrir o dicionário.</p>
     </div>
     <div class="legenda">
       <span data-d="contas"><i></i>Contas e planos</span>
@@ -463,12 +463,52 @@ const TABELAS = {
     quem: 'painel', onde: 'noticias (nome da categoria)',
     cols: ['id bigint pk r', 'conta bigint fk:contas x', 'website bigint fk:websites x', 'nome varchar(255) r', 'usuario_cadastro bigint x', 'data_cadastro datetime x'],
   },
+  usuarios_acessos: {
+    d: 'admin', uso: 'L', col: 4,
+    desc: 'Um registro por login no painel (criada pelo bigcrm-painel em 2026-12-08).',
+    quem: 'painel (POST /login)', onde: 'contas/detalhe (últimos logins)',
+    cols: ['id bigint pk r', 'usuario bigint fk:usuarios r', 'conta bigint fk:contas r', 'data_acesso datetime r', 'ip varchar(45) r', 'navegador varchar(60) r', 'sistema_operacional varchar(60) r', 'dispositivo varchar(20) r', 'user_agent varchar(500) x'],
+    notas: { data_acesso: 'sem histórico antes do deploy do painel' },
+  },
+  ia_uso: {
+    d: 'contas', uso: 'L', col: 0,
+    desc: 'Uma linha por resposta da API do Claude: tokens, custo estimado e créditos debitados.',
+    quem: 'painel (geração de landing page por IA)', onde: 'contas/detalhe (créditos e IA)',
+    cols: ['id bigint pk r', 'conta bigint fk:contas r', 'usuario bigint fk:usuarios r', 'data_cadastro datetime r', 'recurso varchar(40) r', 'referencia bigint x', 'modelo varchar(60) r', 'input_tokens int r', 'output_tokens int r', 'cache_creation_input_tokens int r', 'cache_read_input_tokens int r', 'custo_usd decimal(12,6) r', 'creditos decimal(14,2) r', 'stop_reason varchar(30) r', 'usage_json json x'],
+    notas: { custo_usd: 'estimado pela tabela de preços de config/claude.js do painel', creditos: '0 = crédito devolvido (falha)' },
+  },
+  crm_funis: {
+    d: 'cadastro', uso: 'L', col: 2,
+    desc: 'Funis de venda da conta. O BackOffice só conta (total e ativos).',
+    quem: 'painel', onde: 'contas/detalhe (dashboard)',
+    cols: ['id bigint pk x', 'conta bigint fk:contas r', 'nome longtext x', 'status int r', 'data_cadastro datetime x'],
+    notas: { status: '1 ativo · 0 inativo' },
+  },
+  crm_leads: {
+    d: 'cadastro', uso: 'L', col: 2,
+    desc: 'Leads (contatos) da conta. O BackOffice só conta (total e 30 dias).',
+    quem: 'painel', onde: 'contas/detalhe (dashboard)',
+    cols: ['id bigint pk x', 'conta bigint fk:contas r', 'data_cadastro datetime r', 'nome longtext x', 'email longtext x'],
+  },
+  crm_negocios: {
+    d: 'cadastro', uso: 'L', col: 2,
+    desc: 'Negócios (oportunidades) da conta. O BackOffice soma ganhos, abertos e perdidos.',
+    quem: 'painel', onde: 'contas/detalhe (card Negócios)',
+    cols: ['id bigint pk x', 'conta bigint fk:contas r', 'status int r', 'valor double r', 'negocio_ganho_data datetime r', 'titulo longtext x'],
+    notas: { status: '0 em aberto · 1 ganho · 2 perdido', valor: 'somado como DECIMAL(15,2)' },
+  },
+  ferramenta_paginas: {
+    d: 'conteudo', uso: 'L', col: 5,
+    desc: 'Landing pages criadas no módulo Páginas do painel. O BackOffice só conta.',
+    quem: 'painel', onde: 'contas/detalhe (dashboard)',
+    cols: ['id bigint pk x', 'conta bigint fk:contas r', 'nome longtext x', 'status int x'],
+  },
   contas: {
     d: 'contas', uso: 'LG', col: 1,
     desc: 'A empresa cliente (tenant) do Big CRM. Tudo no painel pertence a uma conta.',
     quem: 'painel (cadastro); BackOffice muda plano e status', onde: 'dashboard, contas, pagamentos, sac',
     cols: ['id bigint pk r', 'data_cadastro datetime r', 'nome longtext r', 'plano int fk:contas_planos w', 'plano_expirar datetime r', 'status varchar(255) w', 'valor_hora double r', 'chave_unica varchar(50) r',
-      'ferramenta_imoveis int x', 'ferramenta_areacliente int x', 'ferramenta_clientes_usuarios int x', 'ferramenta_sac int x', 'feramenta_clientes_documentos int x', 'ferramenta_cliente_cobrancas int x', 'ferramenta_areacliente_imoveis int x', 'ferramenta_areacliente_financeiro int x', 'ferramenta_areacliente_documentos int x', 'ferramenta_areacliente_noticias int x', 'ferramenta_areacliente_indicacoes int x', 'creditos decimal(14,2) x', 'ferramenta_paginas int x', 'ferramenta_campanhas int x', 'tema_cor_principal_1 varchar(255) x', 'tema_cor_botao varchar(255) x', 'ferramenta_busca_leads int x', 'ferramenta_financas int x', 'ferramenta_multiempresas int x', 'ferramenta_qualificacao_leads int x', 'ferramenta_projetos int x', 'ferramenta_whatsapp int x', 'ferramenta_crm int x', 'ferramenta_crm_funilstatus longtext x', 'ferramenta_crm_menu longtext x', 'ferramenta_api_leads int x', 'ferramenta_api_token longtext x', 'ferramenta_api int x', 'ferramenta_website int x', 'bloquear_painel int x', 'link_cobrancas longtext x', 'ferramenta_vendas tinyint x', 'ferramenta_rotas tinyint x', 'ferramenta_contratos tinyint x', 'ferramenta_propostas tinyint x'],
+      'ferramenta_imoveis int x', 'ferramenta_areacliente int x', 'ferramenta_clientes_usuarios int x', 'ferramenta_sac int x', 'feramenta_clientes_documentos int x', 'ferramenta_cliente_cobrancas int x', 'ferramenta_areacliente_imoveis int x', 'ferramenta_areacliente_financeiro int x', 'ferramenta_areacliente_documentos int x', 'ferramenta_areacliente_noticias int x', 'ferramenta_areacliente_indicacoes int x', 'creditos decimal(14,2) r', 'ferramenta_paginas int x', 'ferramenta_campanhas int x', 'tema_cor_principal_1 varchar(255) x', 'tema_cor_botao varchar(255) x', 'ferramenta_busca_leads int x', 'ferramenta_financas int x', 'ferramenta_multiempresas int x', 'ferramenta_qualificacao_leads int x', 'ferramenta_projetos int x', 'ferramenta_whatsapp int x', 'ferramenta_crm int x', 'ferramenta_crm_funilstatus longtext x', 'ferramenta_crm_menu longtext x', 'ferramenta_api_leads int x', 'ferramenta_api_token longtext x', 'ferramenta_api int x', 'ferramenta_website int x', 'bloquear_painel int x', 'link_cobrancas longtext x', 'ferramenta_vendas tinyint x', 'ferramenta_rotas tinyint x', 'ferramenta_contratos tinyint x', 'ferramenta_propostas tinyint x'],
     notas: { status: "'ativo', 'pendente' (cadastro do site, login bloqueado) ou outro valor (inativo)", chave_unica: 'slug das landing pages', plano: 'editável em /contas/:id' },
   },
   tarefas: {
