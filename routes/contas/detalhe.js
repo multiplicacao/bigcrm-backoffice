@@ -143,7 +143,7 @@ async function carregarCobranca(id) {
 async function carregarCadastro(id) {
   try {
     const [[cadastro]] = await pool.query(
-      `SELECT nome, email, telefone, empresa, site, plano, plano_valor, servicos, lead, data_cadastro
+      `SELECT nome, email, telefone, empresa, site, plano, plano_valor, servicos, \`lead\`, data_cadastro
        FROM contas_cadastros WHERE conta = ? ORDER BY id DESC LIMIT 1`,
       [id]
     );
